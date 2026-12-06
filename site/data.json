@@ -225,19 +225,15 @@
   "faq": [
     [
       "How do I install it?",
-      "Copy the one line from Set up in three steps into a terminal, then log out and back in. No password is needed."
+      "Open a terminal, run the one-line install command from the Set up section (curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh), then log out and back in. No password is needed."
     ],
     [
       "Which Linux does it run on?",
       "GNOME 50 on Wayland, for example Ubuntu 26.04. On other systems the installer says so and changes nothing."
     ],
     [
-      "Is it free to use every day?",
-      "Yes. It is free and open source, with no account and no limits."
-    ],
-    [
-      "What does it cost?",
-      "Nothing. It is free and open source, under the GPL-3.0 licence."
+      "Is Hissu Tools free?",
+      "Yes. It costs nothing, needs no account and has no limits. It is open source under the GPL-3.0 licence."
     ],
     [
       "Where is my clipboard history kept?",
@@ -249,7 +245,7 @@
     ],
     [
       "How do I remove it?",
-      "Run the remove command from Set up in three steps. It gives your desktop its shortcuts back. Add --purge to also delete your settings and clipboard history."
+      "Run the one-line remove command (the install command with sh -s -- uninstall on the end). It gives your desktop its shortcuts back. Add --purge to also delete your settings and clipboard history."
     ],
     [
       "Is it made by Canonical or Microsoft?",

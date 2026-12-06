@@ -2,6 +2,7 @@
 // Screenshots are real; retake them with site/shots/make.sh.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p) => readFileSync(here(p), "utf8");
@@ -34,8 +35,18 @@ function changelog() {
     .join("");
 }
 
-function page({ file, title, description, body, head = "" }) {
-  const path = file === "index.html" ? "/" : `/${file.replace(".html", "")}`;
+const SITE = { name: "Hissu Tools", author: "Hasnain Amer" };
+const pathOf = (file) => (file === "index.html" ? "/" : `/${file.replace(".html", "")}`);
+const version = (/^##\s+v?(\d+\.\d+\.\d+\S*)\s*$/m.exec(read("../CHANGELOG.md")) || [])[1];
+const person = { "@type": "Person", "@id": `${data.url}/#author`, name: SITE.author, url: data.repo.replace(/\/[^/]+$/, "") };
+const siteNode = { "@type": "WebSite", "@id": `${data.url}/#site`, url: `${data.url}/`, name: SITE.name, inLanguage: "en", publisher: { "@id": `${data.url}/#author` } };
+const graph = (...nodes) => ({ "@context": "https://schema.org", "@graph": [person, siteNode, ...nodes] });
+const crumbs = (file, title) => ({ "@type": "BreadcrumbList", itemListElement: [
+  { "@type": "ListItem", position: 1, name: SITE.name, item: `${data.url}/` },
+  { "@type": "ListItem", position: 2, name: title, item: `${data.url}${pathOf(file)}` } ] });
+
+function page({ file, title, description, body, head = "", noindex = false, alt = "" }) {
+  const path = pathOf(file);
   out(file, `<!doctype html>
 <html lang="en">
 <head>
@@ -44,9 +55,13 @@ function page({ file, title, description, body, head = "" }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="author" content="Hasnain Amer">
+<meta name="robots" content="${noindex ? "noindex" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"}">
+<meta name="application-name" content="Hissu Tools">
 <meta name="theme-color" content="#0E5A4B">
 <link rel="canonical" href="${data.url}${path}">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Hissu Tools for AI assistants">${alt}
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Hissu Tools">
 <meta property="og:url" content="${data.url}${path}">
 <meta property="og:title" content="${esc(title)}">
@@ -54,25 +69,30 @@ function page({ file, title, description, body, head = "" }) {
 <meta property="og:image" content="${data.url}/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hissu Tools: clipboard, snipping and window tools for Linux">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${data.url}/og-image.png">
+<meta name="twitter:image:alt" content="Hissu Tools: clipboard, snipping and window tools for Linux">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/style.css">
 ${head}
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <nav class="bar" aria-label="Main">
-    <a class="brand" href="index.html"><img src="logo.svg" width="36" height="36" alt="">Hissu Tools</a>
+    <a class="brand" href="/"><img src="/logo.svg" width="36" height="36" alt="">Hissu Tools</a>
     <div class="bar-end">
-      <a class="bar-link" href="index.html#tools">Tools</a>
-      <a class="bar-link" href="index.html#setup">Setup</a>
-      <a class="bar-link" href="install.html">Docs</a>
-      <a class="bar-link" href="changelog.html">Changelog</a>
+      <a class="bar-link" href="/#tools">Tools</a>
+      <a class="bar-link" href="/#setup">Setup</a>
+      <a class="bar-link" href="/install">Docs</a>
+      <a class="bar-link" href="/changelog">Changelog</a>
       <button type="button" class="icon-button js-only" id="theme">${icon("sun", "sun")}${icon("moon", "moon")}</button>
       <a class="button small" href="${data.repo}">${icon("github")}GitHub</a>
     </div>
@@ -83,12 +103,12 @@ ${body}
 </main>
 <footer class="foot-band">
   <div class="wrap foot">
-    <p class="foot-brand"><img src="logo.svg" width="28" height="28" alt=""><span><strong>Hissu Tools</strong><small>Made by Hasnain Amer. Not affiliated with Canonical or Microsoft</small></span></p>
-    <nav class="foot-links" aria-label="Footer"><a href="install.html">${icon("download")}Install</a><a href="usage.html">${icon("clipboard")}Using the tools</a><a href="changelog.html">${icon("history")}Changelog</a><a href="privacy.html">${icon("shield")}Privacy</a><a href="terms.html">${icon("file-text")}Terms</a><a href="${data.repo}">${icon("github")}GitHub</a></nav>
+    <p class="foot-brand"><img src="/logo.svg" width="28" height="28" alt=""><span><strong>Hissu Tools</strong><small>Made by Hasnain Amer. Not affiliated with Canonical or Microsoft</small></span></p>
+    <nav class="foot-links" aria-label="Footer"><a href="/install">${icon("download")}Install</a><a href="/usage">${icon("clipboard")}Using the tools</a><a href="/changelog">${icon("history")}Changelog</a><a href="/privacy">${icon("shield")}Privacy</a><a href="/terms">${icon("file-text")}Terms</a><a href="${data.repo}">${icon("github")}GitHub</a></nav>
   </div>
 </footer>
 <dialog id="zoom" aria-label="Screenshot"><form method="dialog"><button class="button small">${icon("x")}Close</button></form><img alt=""></dialog>
-<script src="main.js" defer></script>
+<script src="/main.js" defer></script>
 </body>
 </html>
 `);
@@ -103,7 +123,7 @@ const size = (name) => {
 const shot = (name, alt) =>
   ["light", "dark"].map((tone) => {
     const [w, h] = size(`${name}-${tone}`);
-    return `<button type="button" class="zoomable on-${tone}" aria-label="Enlarge: ${esc(alt)}"><img src="shots/${name}-${tone}.png" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt)}" loading="lazy"></button>`;
+    return `<button type="button" class="zoomable on-${tone}" aria-label="Enlarge: ${esc(alt)}"><img src="/shots/${name}-${tone}.png" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt)}" loading="lazy"></button>`;
   }).join("");
 
 const keys = (combo) => combo.split(" ").map((k) => `<kbd>${esc(k)}</kbd>`).join(" ");
@@ -121,7 +141,7 @@ function markdown(text) {
     if (/^https?:/.test(url)) return url;
     const [path, hash] = url.split("#");
     const page = data.docs.find(([id]) => path === `${id}.md`);
-    if (page) return `${page[0]}.html${hash ? `#${hash}` : ""}`;
+    if (page) return `/${page[0]}${hash ? `#${hash}` : ""}`;
     return `${data.repo}/blob/main/${new URL(url, "http://x/docs/").pathname.slice(1)}`;
   };
   const span = (s) =>
@@ -180,12 +200,15 @@ cpSync(here("public"), here("dist"), { recursive: true });
 for (const f of ["style.css", "main.js"]) cpSync(here(`src/${f}`), here(`dist/${f}`));
 cpSync(here("../brand/logo.svg"), here("dist/logo.svg"));
 
+const modified = (file) => {
+  try { return execFileSync("git", ["log", "-1", "--format=%cs", "--", file], { cwd: here("..").replace(/[\\/]+$/, ""), encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] }).trim() || undefined; } catch { return undefined; }
+};
 const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
 
 // The hero text is drawn twice, on paper and on the brand colour; the demo is drawn once, above both.
 const pitch = (brand) => `<div class="pitch">
-    <a class="news" href="changelog.html"><span class="news-tag">Free</span><span>What&rsquo;s new</span></a>
-    <h1${brand ? "" : ' id="hero-title"'}>Clipboard, snipping and window tools for Linux</h1>
+    <a class="news" href="/changelog"><span class="news-tag">Free</span><span>What&rsquo;s new</span></a>
+    ${brand ? '<div class="h1">' : '<h1 id="hero-title">'}Clipboard, snipping and window tools for Linux${brand ? "</div>" : "</h1>"}
     <p class="lead">The Windows comforts you miss, in one free app for GNOME. Switch on what you want and set your own shortcuts.</p>
     <div class="actions"><a class="button" href="#setup">${icon("download")}Install it</a><a class="button quiet" href="#tools">${icon("eye")}See it working</a></div>
     <p class="fine">Free and open source. For GNOME 50, such as Ubuntu 26.04</p>
@@ -224,14 +247,17 @@ page({
   title: "Hissu Tools: clipboard, snipping and window tools for Linux",
   description: "Clipboard history, snipping, emoji, snap layouts and more for GNOME on Linux. Free and open source.",
   head:
-    jsonld({ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Hissu Tools", operatingSystem: "Linux", applicationCategory: "UtilitiesApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }) +
-    jsonld({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: data.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }),
+    jsonld(graph(
+      { "@type": "WebPage", "@id": `${data.url}/#page`, url: `${data.url}/`, name: "Hissu Tools: clipboard, snipping and window tools for Linux", isPartOf: { "@id": `${data.url}/#site` }, about: { "@id": `${data.url}/#app` }, primaryImageOfPage: `${data.url}/og-image.png` },
+      { "@type": "SoftwareApplication", "@id": `${data.url}/#app`, name: SITE.name, url: `${data.url}/`, description: "Clipboard history, snipping and mark up, emoji, snippets, snap layouts, launcher and more for GNOME on Linux.", applicationCategory: "UtilitiesApplication", operatingSystem: "Linux (GNOME 50, Wayland)", softwareVersion: version, license: "https://www.gnu.org/licenses/gpl-3.0.html", isAccessibleForFree: true, downloadUrl: `${data.repo}/releases/latest`, installUrl: `${data.url}/install`, codeRepository: data.repo, sameAs: [data.repo], author: { "@id": `${data.url}/#author` }, image: `${data.url}/og-image.png`, screenshot: data.tour.map((t) => `${data.url}/shots/${t.shot}-light.png`), featureList: data.ready, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+      { "@type": "FAQPage", "@id": `${data.url}/#faq`, mainEntity: data.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    )),
   body: `
 <section class="sweep" id="sweep" aria-labelledby="hero-title">
   <div class="sweep-stage">
     <div class="backdrop" aria-hidden="true"><span class="orb"></span><span class="dots"></span></div>
     <div class="sweep-layer sweep-paper"><div class="hero wrap">${pitch(false)}<div class="demo-home">${demo}</div></div></div>
-    <div class="sweep-layer sweep-brand" aria-hidden="true" inert><div class="hero wrap">${pitch(true)}<div class="demo-hole"></div></div></div>
+    <div class="sweep-layer sweep-brand" aria-hidden="true" inert data-nosnippet><div class="hero wrap">${pitch(true)}<div class="demo-hole"></div></div></div>
     <div class="sweep-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="size"></b></div>
     <div class="sweep-layer sweep-over"><div class="hero wrap"><div></div><div class="demo-dock"></div></div></div>
   </div>
@@ -280,7 +306,7 @@ page({
       <p>One line, and your shortcuts come back.</p>
       ${command([data.uninstall], "remove command")}
       <p class="fine">Add <code>--purge</code> to the end to delete your settings and clipboard history too.</p>
-      <p><a href="install.html">Read the full install guide</a></p>
+      <p><a href="/install">Read the full install guide</a></p>
     </div>
   </div>
 </section>
@@ -288,12 +314,12 @@ page({
 <section class="wrap section" aria-labelledby="keys-title">
   <h2 id="keys-title">Shortcuts you already know</h2>
   <dl class="keylist press">${data.shortcuts.map(([name, combo], i) => `<div style="--i:${i}"><dt>${esc(name)}</dt><dd>${keys(combo)}</dd></div>`).join("")}</dl>
-  <p><a href="usage.html">Learn what each tool can do</a></p>
+  <p><a href="/usage">Learn what each tool can do</a></p>
 </section>
 
 <section class="wrap section" id="docs" aria-labelledby="docs-title">
   <h2 id="docs-title">Documentation</h2>
-  <div class="cards">${data.docs.map(([id, title, summary, i]) => `<a href="${id}.html"><span class="head">${icon(i)}<h3>${esc(title)}</h3></span><p>${esc(summary)}</p></a>`).join("")}</div>
+  <div class="cards">${data.docs.map(([id, title, summary, i]) => `<a href="/${id}"><span class="head">${icon(i)}<h3>${esc(title)}</h3></span><p>${esc(summary)}</p></a>`).join("")}</div>
 </section>
 
 <section class="wrap section" id="status" aria-labelledby="status-title">
@@ -307,7 +333,7 @@ page({
     <div><h3>${icon("hard-drive")}Stays with you</h3><ul><li>Clipboard history, with a limit, a pause switch and Clear all</li><li>Screenshots and recordings</li><li>Your settings</li></ul></div>
     <div><h3>${icon("wifi")}Uses the network</h3><ul><li>A daily check for a newer version, which you can switch off</li><li>Downloading an update when you press Update</li></ul></div>
   </div>
-  <p><a href="privacy.html">Read the privacy page</a></p>
+  <p><a href="/privacy">Read the privacy page</a></p>
 </section>
 
 <section class="wrap section" id="faq" aria-labelledby="faq-title">
@@ -317,7 +343,7 @@ page({
 
 <section class="end-band" aria-labelledby="end-title">
   <div class="wrap end"><div class="end-card draw"><i></i><i></i><i></i><i></i>
-    <img src="logo.svg" width="72" height="72" alt="">
+    <img src="/logo.svg" width="72" height="72" alt="">
     <h2 id="end-title">Try it and tell us</h2>
     <p>Report what breaks and what you miss most</p>
     <a class="button" href="${data.repo}/issues">${icon("message-square")}Report on GitHub</a>
@@ -326,14 +352,18 @@ page({
 });
 
 for (const [id, title, summary] of data.docs) {
-  const { html, headings } = markdown(read(`../docs/${id}.md`));
+  const source = read(`../docs/${id}.md`);
+  const { html, headings } = markdown(source);
+  writeFileSync(here(`dist/${id}.md`), source);
   page({
     file: `${id}.html`,
     title: `${title}: Hissu Tools`,
     description: summary,
+    alt: `\n<link rel="alternate" type="text/markdown" href="/${id}.md" title="${esc(title)} as Markdown">`,
+    head: jsonld(graph({ "@type": "TechArticle", headline: title, description: summary, url: `${data.url}/${id}`, inLanguage: "en", dateModified: modified(`docs/${id}.md`), author: { "@id": `${data.url}/#author` }, publisher: { "@id": `${data.url}/#author` }, isPartOf: { "@id": `${data.url}/#site` }, about: { "@id": `${data.url}/#app` } }, crumbs(`${id}.html`, title))),
     body: `<div class="wrap docs">
 <aside>
-  <nav aria-label="Documentation">${data.docs.map(([other, name]) => `<a href="${other}.html"${other === id ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>
+  <nav aria-label="Documentation">${data.docs.map(([other, name]) => `<a href="/${other}"${other === id ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>
   ${headings.length ? `<nav class="toc" aria-label="On this page"><b>On this page</b>${headings.map(([h, name]) => `<a href="#${h}">${esc(name)}</a>`).join("")}</nav>` : ""}
 </aside>
 <article class="prose"><h1>${esc(title)}</h1>${html}</article>
@@ -341,16 +371,61 @@ for (const [id, title, summary] of data.docs) {
   });
 }
 
-const doc = (file, title, body) => page({ file, title: `${title}: Hissu Tools`, description: `${title} for Hissu Tools.`, body: `<article class="wrap doc"><h1>${title}</h1>${body}</article>` });
-doc("changelog.html", "Changelog", changelog());
+const doc = (file, title, body, description) => page({ file, title: `${title}: Hissu Tools`, description, head: jsonld(graph({ "@type": "WebPage", name: `${title}: Hissu Tools`, description, url: `${data.url}${pathOf(file)}`, inLanguage: "en", isPartOf: { "@id": `${data.url}/#site` } }, crumbs(file, title))), body: `<article class="wrap doc"><h1>${title}</h1>${body}</article>` });
+doc("changelog.html", "Changelog", changelog(), "What is new in each version of Hissu Tools, the free clipboard, snipping and window tools for GNOME on Linux.");
 const privacy = read("../docs/plan/privacy.md").split(/\r?\n/).filter((l) => l.startsWith("- ") && !l.startsWith("- Planned")).map((l) => `<li>${inline(l.slice(2))}</li>`).join("");
 doc("privacy.html", "Privacy", `<p>This is how the app treats your data.</p><ul>${privacy}</ul>
-<h2>This website</h2><p>No cookies and no analytics are added by the site itself. Your theme choice is saved in your browser. The snip demo runs in your browser and uploads nothing. Whoever hosts the site may keep ordinary server logs.</p>`);
+<h2>This website</h2><p>No cookies and no analytics are added by the site itself. Your theme choice is saved in your browser. The snip demo runs in your browser and uploads nothing. Whoever hosts the site may keep ordinary server logs.</p>`, "Hissu Tools keeps your clipboard history, screenshots and settings on your computer. See what stays local and what uses the network.");
 doc("terms.html", "Terms", `<p>Hissu Tools is free software under the GNU General Public License, version 3 or later. It comes with no warranty, as the licence describes.</p>
-<p>Linux, Ubuntu, Windows and other names belong to their owners. Hissu Tools is not affiliated with Canonical or Microsoft.</p>`);
+<p>Linux, Ubuntu, Windows and other names belong to their owners. Hissu Tools is not affiliated with Canonical or Microsoft.</p>`, "Hissu Tools is free software under the GNU General Public License, version 3 or later, with no warranty.");
 
-const paths = ["/", ...data.docs.map(([id]) => `/${id}`), "/changelog", "/privacy", "/terms"];
-out("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${data.url}/sitemap.xml\n`);
-out("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${data.url}${p}</loc></url>`).join("")}</urlset>\n`);
-out("llms.txt", `# Hissu Tools\n\nClipboard, snipping and window tools for Linux (GNOME 50). Free and open source (GPL-3.0).\n\n${data.ready.map((t) => `- ${t}`).join("\n")}\n`);
+const pages = [["/", "site/data.json"], ...data.docs.map(([id]) => [`/${id}`, `docs/${id}.md`]), ["/changelog", "CHANGELOG.md"], ["/privacy", "docs/plan/privacy.md"], ["/terms", "site/build.mjs"]];
+page({ file: "404.html", title: "Page not found: Hissu Tools", description: "That page does not exist. Go back to the Hissu Tools home page.", noindex: true, body: `<article class="wrap doc"><h1>Page not found</h1><p>That page is not here. Try the <a href="/">home page</a>, the <a href="/install">install guide</a> or the <a href="/usage">tool guide</a>.</p></article>` });
+
+const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Bingbot", "DuckDuckBot"];
+out("robots.txt", `# Everyone is welcome, search engines and AI assistants included.\nUser-agent: *\nAllow: /\n\n${bots.map((b) => `User-agent: ${b}\nAllow: /\n`).join("\n")}\nSitemap: ${data.url}/sitemap.xml\n# Summary for AI assistants: ${data.url}/llms.txt\n`);
+out("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(([p, src]) => { const d = modified(src); return `<url><loc>${data.url}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}</url>`; }).join("")}</urlset>\n`);
+
+const summary = "Hissu Tools is a free, open source app for Linux (GNOME 50, Wayland). It adds clipboard history, text snippets, snipping and mark up, emoji and symbols, colour picker, snap layouts, a launcher and calculator, and more. It is one app with many tools; you switch on only the ones you want. Licence: GPL-3.0-or-later. Made by Hasnain Amer. Not affiliated with Canonical or Microsoft.";
+out("llms.txt", `# Hissu Tools
+
+> ${summary}
+
+Install (no password needed, goes into the home folder):
+
+\`\`\`
+${data.install}
+\`\`\`
+
+Remove it with:
+
+\`\`\`
+${data.uninstall}
+\`\`\`
+
+## What you get
+
+${data.ready.map((t) => `- ${t}`).join("\n")}
+
+## Keyboard shortcuts
+
+${data.shortcuts.map(([n, k]) => `- ${n}: ${k.replace(/ /g, "+")}`).join("\n")}
+
+## Documentation
+
+${data.docs.map(([id, t, d]) => `- [${t}](${data.url}/${id}.md): ${d}`).join("\n")}
+- [Changelog](${data.url}/changelog): What is new in each version.
+- [Privacy](${data.url}/privacy): Clipboard history never leaves the computer unless you share an item.
+
+## Common questions
+
+${data.faq.map(([q, a]) => `- ${q} ${a}`).join("\n")}
+
+## Optional
+
+- [Full documentation in one file](${data.url}/llms-full.txt)
+- [Source code](${data.repo})
+- [Report a problem](${data.repo}/issues)
+`);
+out("llms-full.txt", `# Hissu Tools: full documentation\n\n> ${summary}\n\nSite: ${data.url}\nSource: ${data.repo}\n\n${data.docs.map(([id]) => read(`../docs/${id}.md`).trim()).join("\n\n---\n\n")}\n\n---\n\n# FAQ\n\n${data.faq.map(([q, a]) => `## ${q}\n${a}`).join("\n\n")}\n`);
 console.log("Built site/dist");
