@@ -37,6 +37,8 @@ CI runs the unit and update tests; run the full set on a GNOME 50 machine.
 
 Look at the screenshots after any change to how things look.
 
+The website's screenshots are retaken with `site/shots/make.sh`.
+
 ## Trying a change on your desktop
 Run `./packaging/install.sh`, then log out and back in. GNOME keeps the old extension code
 until you do.

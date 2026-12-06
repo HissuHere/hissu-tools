@@ -12,5 +12,5 @@ Add `!` after the tag for important ones. Titles stay under 45 characters.
 - [new] **Quick extras.** Emoji, symbols, colour picker, plain-text paste and keep awake.
 - [new] **Your own look.** Glass, gradient or solid, colour themes, corners and animations.
 - [new] **Settings and welcome screen.** Switch tools off and change shortcuts.
-- [new] **Landing page.** A website with a snip demo, a section for each group of tools, and planned support for each desktop.
+- [new] **Website.** Real screenshots, setup steps and the documentation.
 - [new] **Project plan and logo.** The plan for Hissu Tools and its first brand files.

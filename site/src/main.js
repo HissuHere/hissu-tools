@@ -36,7 +36,7 @@ addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);
 onScroll();
 
-// Feature pictures play once, when mostly on screen.
+// Sections slide in once, when they come on screen.
 const watch = new IntersectionObserver(
   (entries) => {
     for (const e of entries)
@@ -45,42 +45,58 @@ const watch = new IntersectionObserver(
         watch.unobserve(e.target);
       }
   },
-  { threshold: 0.4 },
+  { threshold: 0.2 },
 );
-document.querySelectorAll(".play").forEach((el) => watch.observe(el));
+document.querySelectorAll(".reveal").forEach((el) => watch.observe(el));
 
-// Desktop tabs. Without JavaScript all three panels show.
-const tabs = [...document.querySelectorAll('[role="tab"]')];
-function pick(i, byUser, focus) {
-  tabs.forEach((t, n) => {
-    t.setAttribute("aria-selected", n === i);
-    t.tabIndex = n === i ? 0 : -1;
-    const panel = document.getElementById(t.getAttribute("aria-controls"));
-    panel.setAttribute("role", "tabpanel");
-    panel.hidden = n !== i;
-    panel.classList.toggle("shown", byUser && n === i);
+// Tabs. Without JavaScript every panel shows.
+for (const list of document.querySelectorAll('[role="tablist"]')) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const pick = (i, byUser, focus) => {
+    tabs.forEach((t, n) => {
+      t.setAttribute("aria-selected", n === i);
+      t.tabIndex = n === i ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls"));
+      panel.setAttribute("role", "tabpanel");
+      panel.hidden = n !== i;
+      panel.classList.toggle("shown", byUser && n === i);
+    });
+    if (focus) tabs[i].focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => pick(i, true));
+    t.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      pick((i + step + tabs.length) % tabs.length, true, true);
+    });
   });
-  if (focus) tabs[i].focus();
+  pick(0);
 }
-tabs.forEach((t, i) => {
-  t.addEventListener("click", () => pick(i, true));
-  t.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    pick((i + step + tabs.length) % tabs.length, true, true);
-  });
-});
-if (tabs.length) pick(0);
 
-document.getElementById("copy")?.addEventListener("click", async (e) => {
-  try {
-    await navigator.clipboard.writeText(document.getElementById("cmd").textContent);
-    e.target.textContent = "Copied";
-  } catch {
-    e.target.textContent = "Select and copy";
-  }
-});
+for (const button of document.querySelectorAll(".copy-button")) {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Select and copy";
+    }
+    setTimeout(() => (button.textContent = "Copy"), 2000);
+  });
+}
+
+// Screenshots open larger. Esc, Close or a click outside the picture shuts them.
+const zoom = document.getElementById("zoom");
+for (const button of document.querySelectorAll(".zoomable")) {
+  button.addEventListener("click", () => {
+    const small = button.querySelector("img");
+    Object.assign(zoom.querySelector("img"), { src: small.src, alt: small.alt });
+    zoom.showModal();
+  });
+}
+zoom.addEventListener("click", (e) => e.target !== zoom.querySelector("img") && zoom.close());
 
 // The snip demo. A snip is a cut-out copy of the drawn note; nothing leaves the page.
 const canvas = document.getElementById("canvas");

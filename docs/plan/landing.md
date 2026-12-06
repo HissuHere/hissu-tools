@@ -9,22 +9,20 @@ browser; nothing is uploaded. Keyboard users get a "Take a snip" button.
 This is the one bold thing. Everything else stays quiet.
 
 ## Layout (left aligned)
-1. Floating bar: mark, Tools, Setup, Desktops, Changelog, theme, GitHub
-2. Hero: "Clipboard, snipping and window tools for Linux" beside the snip demo
-3. Four feature sections, text and picture alternating: clipboard, capture, windows, quick access
-4. Files, system and sharing in one short row
-5. Customising: tool switches with shortcuts
-6. Setup in 3 steps, with updates underneath
-7. Desktop tabs: GNOME, KDE Plasma, Cinnamon and Xfce
-8. Privacy (two columns), questions, closing call, footer
+1. Floating bar: mark, Tools, Setup, Docs, Changelog, theme, GitHub
+2. Hero: headline beside the snip demo
+3. "See it working": one tab per tool, with real screenshots that open larger
+4. Looks: switch between real screenshots of the styles
+5. Setup in 3 steps with commands to copy, then updates and removal
+6. Shortcuts, documentation cards, what is ready and what is not
+7. Privacy, questions, closing call, footer
 
-The install command takes the hero buttons' place once `released` is true.
+Documentation pages are built from `docs/*.md`. The install command changes from "from
+source" to the one-line installer once `released` is true.
 
-## Dynamic parts
-- Version and download links from GitHub releases, with the last answer cached.
-- `/changelog` built from `CHANGELOG.md`.
-- The tool list and desktop table from one data file shared with the app.
-- The visitor's distro is only guessed to order downloads; all stay visible.
+## Content
+- Only real screenshots, light and dark (`site/shots/make.sh`).
+- Never show an unbuilt tool as working.
 
 ## Look
 | Name | Hex | Use |
@@ -49,11 +47,11 @@ LocalDrop, self-hosted. Light and dark.
 
 ## Rules
 - No invented testimonials, user counts or logo walls.
-- Motion: a short entrance on load; each feature picture plays once when it comes into view; the
-  setup line fills with the scroll. Nothing loops. Reduced motion shows everything finished.
+- Motion: a short entrance on load; some pictures slide in once; the setup line fills with the
+  scroll. Nothing loops. Reduced motion shows everything finished.
 - A skeleton only where something is loading (the demo script), never on a timer.
 - Works at 360px: the panel goes under the window.
-- Until 1.0 ships, the page says it is not built yet and hides the install command.
+- Say plainly that it is an early version.
 
 ## Carried over from LocalDrop and EveryHandle
 - A version pill in the hero linking to `/changelog`
@@ -65,4 +63,4 @@ LocalDrop, self-hosted. Light and dark.
 - Privacy and Terms pages; Privacy stays in step with `privacy.md`
 
 ## Still to do
-Feature clips, and version and downloads from GitHub releases.
+Version and downloads from GitHub releases.

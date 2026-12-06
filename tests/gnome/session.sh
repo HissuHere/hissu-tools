@@ -12,7 +12,7 @@ gsettings set org.gnome.desktop.interface color-scheme "'${SCHEME:-default}'"
 gjs -m "$ROOT/tests/gnome/session-manager.js" &
 manager=$!
 
-gnome-shell --headless --unsafe-mode --virtual-monitor 1280x800 --wayland-display=hissu-test \
+gnome-shell --headless --unsafe-mode --virtual-monitor "${MONITOR:-1280x800}" --wayland-display=hissu-test \
     >"$WORK/shell.log" 2>&1 &
 shell=$!
 trap 'kill $shell $manager ${client:-} 2>/dev/null || true; wait $shell 2>/dev/null || true' EXIT

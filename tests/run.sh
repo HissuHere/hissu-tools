@@ -14,7 +14,7 @@ private() {
     env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$work/home" LANG=C.UTF-8 \
         XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" \
         XDG_RUNTIME_DIR="$work/run" XDG_DATA_DIRS=/usr/share/ubuntu:/usr/share/gnome:/usr/local/share:/usr/share \
-        XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland ROOT="$root" WORK="$work" DRIVE="${DRIVE:-}" SCHEME="${SCHEME:-default}" "$@"
+        XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland ROOT="$root" WORK="$work" DRIVE="${DRIVE:-}" SCHEME="${SCHEME:-default}" MONITOR="${MONITOR:-}" "$@"
 }
 
 private GSETTINGS_BACKEND=memory gjs -m "$root/tests/unit.js"

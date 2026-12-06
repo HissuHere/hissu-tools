@@ -3,225 +3,221 @@
   "url": "https://tools.hissu.me",
   "repo": "https://github.com/HissuHere/hissu-tools",
   "install": "curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh",
-  "desktops": [
-    "GNOME",
-    "KDE Plasma",
-    "Cinnamon and Xfce"
+  "source": [
+    "git clone https://github.com/HissuHere/hissu-tools.git",
+    "cd hissu-tools",
+    "./packaging/install.sh"
   ],
-  "support": [
+  "tour": [
+    {
+      "id": "clipboard",
+      "icon": "clipboard",
+      "tab": "Clipboard",
+      "title": "Everything you copied, still there",
+      "text": "Press Super V. Search, pin what you use often, and click to paste. Pictures are kept too.",
+      "points": [
+        "Pinned items never expire",
+        "Pause or clear at any time",
+        "Passwords marked as secret are skipped"
+      ],
+      "shot": "clipboard"
+    },
+    {
+      "id": "emoji",
+      "icon": "search",
+      "tab": "Emoji",
+      "title": "Emoji and symbols without hunting",
+      "text": "Press Super . then type what you mean. Enter pastes it where you were typing.",
+      "points": [
+        "Search by name",
+        "Currency, maths and arrow symbols",
+        "Ctrl Tab moves between tabs"
+      ],
+      "shot": "emoji"
+    },
+    {
+      "id": "markup",
+      "icon": "scissors",
+      "tab": "Mark up",
+      "title": "Snip, mark up, share",
+      "text": "Press Super Shift S, take the shot, then choose Mark Up. The original is left as it was.",
+      "points": [
+        "Blur private parts",
+        "Arrows, boxes, highlight and text",
+        "Copy it or save a copy"
+      ],
+      "shot": "markup",
+      "wide": true
+    },
+    {
+      "id": "snap",
+      "icon": "app-window",
+      "tab": "Snap",
+      "title": "Windows go where you put them",
+      "text": "Press Super Z and pick a place for the window you are using.",
+      "points": [
+        "Halves, thirds and quarters",
+        "Mouse or arrow keys",
+        "Super Ctrl T keeps a window on top"
+      ],
+      "shot": "snap",
+      "wide": true
+    },
+    {
+      "id": "tray",
+      "icon": "check",
+      "tab": "Top bar",
+      "title": "Always one click away",
+      "text": "A small icon in the top bar opens the tools and settings. Closing the settings window stops nothing.",
+      "points": [
+        "Pause the clipboard from the menu",
+        "Hide the icon if you prefer",
+        "Keep Awake sits in Quick Settings"
+      ],
+      "shot": "tray"
+    },
+    {
+      "id": "settings",
+      "icon": "settings-2",
+      "tab": "Settings",
+      "title": "Switch off what you do not need",
+      "text": "Every tool has a switch and every shortcut can be changed. If a key is already taken, it says so.",
+      "points": [
+        "A welcome screen for first setup",
+        "Asks before taking a desktop key",
+        "Updates from the General page"
+      ],
+      "shot": "app-tools",
+      "wide": true
+    }
+  ],
+  "looks": [
+    [
+      "look-glass",
+      "Glass"
+    ],
+    [
+      "look-gradient",
+      "Sunset"
+    ],
+    [
+      "look-solid",
+      "Forest, solid"
+    ],
+    [
+      "look-grape",
+      "Grape"
+    ]
+  ],
+  "shortcuts": [
     [
       "Clipboard history",
-      "Extension",
-      "Built in, extend",
-      "App"
+      "Super V"
     ],
     [
       "Paste as plain text",
-      "Yes",
-      "Yes",
-      "Yes"
-    ],
-    [
-      "Text snippets",
-      "To prove",
-      "To prove",
-      "Likely"
-    ],
-    [
-      "Snip, annotate, blur",
-      "Yes",
-      "Built in, extend",
-      "Yes"
-    ],
-    [
-      "Screen recording, GIF",
-      "Yes",
-      "Yes",
-      "Yes"
-    ],
-    [
-      "Copy text from screen",
-      "Yes",
-      "Yes",
-      "Yes"
-    ],
-    [
-      "Colour picker",
-      "Yes",
-      "Yes",
-      "Yes"
+      "Super Shift V"
     ],
     [
       "Emoji and symbols",
-      "Yes",
-      "Built in",
-      "Yes"
+      "Super ."
+    ],
+    [
+      "Snip and mark up",
+      "Super Shift S"
+    ],
+    [
+      "Screen recording",
+      "Super Shift R"
+    ],
+    [
+      "Colour picker",
+      "Super Shift C"
     ],
     [
       "Snap layouts",
-      "Extension",
-      "Built in, extend",
-      "To prove"
+      "Super Z"
     ],
     [
-      "Keep on top, remember positions",
-      "Extension",
-      "Built in",
-      "To prove"
+      "Keep on top",
+      "Super Ctrl T"
+    ]
+  ],
+  "ready": [
+    "Clipboard history with search, pins and pictures",
+    "Paste as plain text",
+    "Snip and mark up",
+    "Colour picker",
+    "Emoji and symbols",
+    "Snap layouts and keep on top",
+    "Keep awake",
+    "Top bar icon and signed updates"
+  ],
+  "untested": [
+    "Screen recording (opens GNOME's own recorder)"
+  ],
+  "planned": [
+    "Text snippets and GIF",
+    "Copy text from the screen",
+    "Launcher and calculator",
+    "File preview and bulk file tools",
+    "Key remapping and send to phone",
+    "KDE Plasma, Cinnamon and Xfce"
+  ],
+  "docs": [
+    [
+      "install",
+      "Install, update, remove",
+      "What you need, how to set it up and what to do if something is wrong.",
+      "hard-drive"
     ],
     [
-      "Launcher and calculator",
-      "Yes",
-      "Built in",
-      "Yes"
+      "usage",
+      "Using the tools",
+      "Every shortcut and what each window can do.",
+      "clipboard"
     ],
     [
-      "Space to preview a file",
-      "Sushi exists, integrate",
-      "To prove",
-      "To prove"
+      "updates",
+      "Updates and releases",
+      "How signed updates reach you, and how to publish one.",
+      "refresh-cw"
     ],
     [
-      "Bulk rename, resize, convert",
-      "Right-click menu",
-      "Right-click menu",
-      "Right-click menu"
-    ],
-    [
-      "Keep awake",
-      "Yes",
-      "Yes",
-      "Yes"
-    ],
-    [
-      "Key remapping",
-      "Needs a system service",
-      "Needs a system service",
-      "Needs a system service"
-    ],
-    [
-      "Send to phone (LocalDrop)",
-      "Yes",
-      "Yes",
-      "Yes"
+      "development",
+      "Development",
+      "How the code is laid out, how to test it and how to help.",
+      "settings-2"
     ]
   ],
   "faq": [
     [
-      "Can I install it now?",
-      "There is no release yet. An early version for GNOME 50 can be installed from the source code on GitHub."
+      "Which Linux does it run on?",
+      "GNOME 50 on Wayland, for example Ubuntu 26.04. The installer changes nothing on other systems."
     ],
     [
-      "What will it cost?",
+      "Is it ready for daily use?",
+      "It is an early version. It passes automatic tests but has had little real-world use, so expect rough edges."
+    ],
+    [
+      "What does it cost?",
       "Nothing. It is free and open source, under the GPL-3.0 licence."
     ],
     [
-      "Which Linux systems will it run on?",
-      "The plan covers GNOME, KDE Plasma, Cinnamon and Xfce, on Ubuntu, Fedora, Debian, Arch and relatives. GNOME comes first."
+      "Where is my clipboard history kept?",
+      "Only on your computer, in your home folder. You can pause it, limit it or clear it."
     ],
     [
-      "Where will my clipboard history be kept?",
-      "Only on your computer. You can pause it, limit it or clear it. Items that password managers mark as sensitive are skipped, though not every app marks them."
+      "I already use a clipboard extension",
+      "Switch it off, or both will save what you copy and it may keep the Super V key."
     ],
     [
-      "Do I have to use every tool?",
-      "No. Each tool has its own switch and each shortcut can be changed."
+      "How do I remove it?",
+      "Run the uninstall script in the install guide. It gives your desktop its shortcuts back."
     ],
     [
       "Is it made by Canonical or Microsoft?",
       "No. Hissu Tools is not affiliated with either."
-    ]
-  ],
-  "features": [
-    {
-      "id": "clipboard",
-      "icon": "clipboard",
-      "title": "Everything you copied, still there",
-      "text": "A history of text and pictures that you can search. Pin what you use often and paste it again later.",
-      "list": [
-        "History with search",
-        "Pinned items and images",
-        "Paste as plain text",
-        "Text snippets"
-      ]
-    },
-    {
-      "id": "capture",
-      "icon": "scissors",
-      "title": "Snip, mark up, send",
-      "text": "Grab an area, a window or the whole screen. Draw on it or blur private parts before you share it.",
-      "list": [
-        "Annotate and blur",
-        "Screen recording and GIF",
-        "Copy text from a picture",
-        "Colour picker"
-      ]
-    },
-    {
-      "id": "windows",
-      "icon": "app-window",
-      "title": "Windows go where you put them",
-      "text": "Pick a layout and your windows fill it. Keep one on top while you work in another.",
-      "list": [
-        "Snap layouts",
-        "Keep on top",
-        "Remembered positions"
-      ]
-    },
-    {
-      "id": "quick",
-      "icon": "search",
-      "title": "One key to find anything",
-      "text": "Open apps and files, work out a sum or drop in an emoji without touching the mouse.",
-      "list": [
-        "Launcher",
-        "Calculator",
-        "Emoji and symbols"
-      ]
-    }
-  ],
-  "more": [
-    [
-      "folder",
-      "Files",
-      "Press Space to preview, rename many at once, resize and convert images"
-    ],
-    [
-      "settings-2",
-      "System",
-      "Keep the computer awake and remap keys"
-    ],
-    [
-      "smartphone",
-      "Sharing",
-      "Send to your phone with LocalDrop, only when you choose"
-    ]
-  ],
-  "switches": [
-    [
-      "Clipboard history",
-      "Super V",
-      true
-    ],
-    [
-      "Snip",
-      "Super Shift S",
-      true
-    ],
-    [
-      "Copy text from screen",
-      "Super Shift T",
-      true
-    ],
-    [
-      "Emoji and symbols",
-      "Super .",
-      false
-    ],
-    [
-      "Snap layouts",
-      "Super Z",
-      true
     ]
   ]
 }

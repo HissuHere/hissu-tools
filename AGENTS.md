@@ -39,9 +39,13 @@ changes the style. Look at the screenshots after any UI change.
 
 ## Website
 `node site/build.mjs` writes `site/dist` (no dependencies). `node site/serve.mjs` previews
-it on port 5200. Content: `site/data.json` (tools, desktop table, FAQ, `released` flag),
-`CHANGELOG.md`, `docs/plan/privacy.md`. Keep the desktop table in step with
-`docs/plan/features.md`. The install command stays hidden until `released` is true.
+it on port 5200. Content: `site/data.json` (tool tour, shortcuts, what is ready, FAQ,
+`released` flag), `docs/*.md` (documentation pages), `CHANGELOG.md`, `docs/plan/privacy.md`.
+Keep what the site says works in step with `docs/plan/features.md`: list nothing unbuilt as
+working. Until `released` is true the site shows the install-from-source commands.
+
+Screenshots in `site/public/shots` are real; retake them with `site/shots/make.sh` after a UI
+change and look at them for anything personal.
 
 Source: `site/build.mjs` (page markup), `site/src/style.css`, `site/src/main.js`,
 `site/icons.json` (lucide). Design rules are in `docs/plan/landing.md`. Do not edit `dist`.
