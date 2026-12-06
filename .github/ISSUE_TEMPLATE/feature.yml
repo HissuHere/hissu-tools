@@ -1,0 +1,11 @@
+name: Suggest a tool or change
+description: Tell us what would help
+labels: [idea]
+body:
+  - type: textarea
+    attributes: { label: What are you trying to do? }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: How do you do it today? }
+  - type: input
+    attributes: { label: Distribution and desktop }

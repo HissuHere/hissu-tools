@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Hissu Tools logo</title>
+<style>body{margin:0;font:14px system-ui}section{padding:20px 24px;background:#F3F6F5;color:#14241F}section.d{background:#0F1A17;color:#F3F6F5}
+.r{display:flex;gap:20px;align-items:center;margin:10px 0}.n{width:130px}</style>
+<div id="o"></div>
+<script>
+const f=["logo.svg","favicon.svg","old/concept-1-crop-h.svg","old/concept-2-clipboard.svg","old/concept-3-tiles.svg","old/concept-4-brackets.svg","old/concept-5-module-h.svg"];
+const rows=f.map(s=>`<div class="r"><span class="n">${s.replace("old/","").replace(".svg","")}</span>${[16,32,64,128].map(z=>`<img src="${s}" width="${z}" height="${z}" alt="">`).join("")}</div>`).join("");
+document.getElementById("o").innerHTML=`<section>${rows}</section><section class="d">${rows}</section>`;
+</script>

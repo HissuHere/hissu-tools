@@ -1,0 +1,227 @@
+{
+  "released": false,
+  "url": "https://tools.hissu.me",
+  "repo": "https://github.com/HissuHere/hissu-tools",
+  "install": "curl -fsSL https://tools.hissu.me/install.sh | sh",
+  "desktops": [
+    "GNOME",
+    "KDE Plasma",
+    "Cinnamon and Xfce"
+  ],
+  "support": [
+    [
+      "Clipboard history",
+      "Extension",
+      "Built in, extend",
+      "App"
+    ],
+    [
+      "Paste as plain text",
+      "Yes",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "Text snippets",
+      "To prove",
+      "To prove",
+      "Likely"
+    ],
+    [
+      "Snip, annotate, blur",
+      "Yes",
+      "Built in, extend",
+      "Yes"
+    ],
+    [
+      "Screen recording, GIF",
+      "Yes",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "Copy text from screen",
+      "Yes",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "Colour picker",
+      "Yes",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "Emoji and symbols",
+      "Yes",
+      "Built in",
+      "Yes"
+    ],
+    [
+      "Snap layouts",
+      "Extension",
+      "Built in, extend",
+      "To prove"
+    ],
+    [
+      "Keep on top, remember positions",
+      "Extension",
+      "Built in",
+      "To prove"
+    ],
+    [
+      "Launcher and calculator",
+      "Yes",
+      "Built in",
+      "Yes"
+    ],
+    [
+      "Space to preview a file",
+      "Sushi exists, integrate",
+      "To prove",
+      "To prove"
+    ],
+    [
+      "Bulk rename, resize, convert",
+      "Right-click menu",
+      "Right-click menu",
+      "Right-click menu"
+    ],
+    [
+      "Keep awake",
+      "Yes",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "Key remapping",
+      "Needs a system service",
+      "Needs a system service",
+      "Needs a system service"
+    ],
+    [
+      "Send to phone (LocalDrop)",
+      "Yes",
+      "Yes",
+      "Yes"
+    ]
+  ],
+  "faq": [
+    [
+      "Can I install it now?",
+      "No. Hissu Tools is being planned and nothing can be installed yet."
+    ],
+    [
+      "What will it cost?",
+      "Nothing. It is free and open source, under the GPL-3.0 licence."
+    ],
+    [
+      "Which Linux systems will it run on?",
+      "The plan covers GNOME, KDE Plasma, Cinnamon and Xfce, on Ubuntu, Fedora, Debian, Arch and relatives. GNOME comes first."
+    ],
+    [
+      "Where will my clipboard history be kept?",
+      "Only on your computer. You can pause it, limit it or clear it. Items that password managers mark as sensitive are skipped, though not every app marks them."
+    ],
+    [
+      "Do I have to use every tool?",
+      "No. Each tool has its own switch and each shortcut can be changed."
+    ],
+    [
+      "Is it made by Canonical or Microsoft?",
+      "No. Hissu Tools is not affiliated with either."
+    ]
+  ],
+  "features": [
+    {
+      "id": "clipboard",
+      "icon": "clipboard",
+      "title": "Everything you copied, still there",
+      "text": "A history of text and pictures that you can search. Pin what you use often and paste it again later.",
+      "list": [
+        "History with search",
+        "Pinned items and images",
+        "Paste as plain text",
+        "Text snippets"
+      ]
+    },
+    {
+      "id": "capture",
+      "icon": "scissors",
+      "title": "Snip, mark up, send",
+      "text": "Grab an area, a window or the whole screen. Draw on it or blur private parts before you share it.",
+      "list": [
+        "Annotate and blur",
+        "Screen recording and GIF",
+        "Copy text from a picture",
+        "Colour picker"
+      ]
+    },
+    {
+      "id": "windows",
+      "icon": "app-window",
+      "title": "Windows go where you put them",
+      "text": "Pick a layout and your windows fill it. Keep one on top while you work in another.",
+      "list": [
+        "Snap layouts",
+        "Keep on top",
+        "Remembered positions"
+      ]
+    },
+    {
+      "id": "quick",
+      "icon": "search",
+      "title": "One key to find anything",
+      "text": "Open apps and files, work out a sum or drop in an emoji without touching the mouse.",
+      "list": [
+        "Launcher",
+        "Calculator",
+        "Emoji and symbols"
+      ]
+    }
+  ],
+  "more": [
+    [
+      "folder",
+      "Files",
+      "Press Space to preview, rename many at once, resize and convert images"
+    ],
+    [
+      "settings-2",
+      "System",
+      "Keep the computer awake and remap keys"
+    ],
+    [
+      "smartphone",
+      "Sharing",
+      "Send to your phone with LocalDrop, only when you choose"
+    ]
+  ],
+  "switches": [
+    [
+      "Clipboard history",
+      "Super V",
+      true
+    ],
+    [
+      "Snip",
+      "Super Shift S",
+      true
+    ],
+    [
+      "Copy text from screen",
+      "Super Shift T",
+      true
+    ],
+    [
+      "Emoji and symbols",
+      "Super .",
+      false
+    ],
+    [
+      "Snap layouts",
+      "Super Z",
+      true
+    ]
+  ]
+}
