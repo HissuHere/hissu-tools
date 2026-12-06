@@ -29,23 +29,27 @@ More, including removal and problems: [Install guide](docs/install.md).
 | --- | --- |
 | Clipboard history with search, pins and pictures | Super+V |
 | Paste as plain text | Super+Shift+V |
+| Text snippets | Super+Shift+X |
 | Emoji and symbols | Super+. |
 | Snip, then draw, highlight or blur | Super+Shift+S |
 | Colour picker | Super+Shift+C |
 | Snap layouts | Super+Z |
 | Keep a window on top | Super+Ctrl+T |
+| Launcher and calculator | Alt+Space |
+| Remember window positions (off until you switch it on) | none |
 | Keep awake, top bar icon, signed updates | none |
 
 Screen recording (Super+Shift+R) opens GNOME's recorder and is not yet tested.
 
 Every tool can be switched off and every shortcut changed. Choose glass, gradient or solid
-looks, colours, corners and animations.
+looks, colours, corners and animations. Pick Windows or Mac style shortcuts, set where
+snips are saved, and export or import your settings.
 
 ![The appearance page](docs/images/appearance.png)
 
 ## Not built yet
-Text snippets, GIF, copy text from screen, launcher and calculator, file tools, key remapping,
-send to phone, and KDE, Cinnamon and Xfce. See [features](docs/plan/features.md).
+GIF, copy text from screen, file preview and bulk file tools, key remapping, send to phone,
+add-ons, and KDE, Cinnamon and Xfce. See [features](docs/plan/features.md).
 
 ## Privacy
 No accounts and no tracking. Clipboard history stays on your computer. The only network use

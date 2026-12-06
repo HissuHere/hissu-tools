@@ -15,9 +15,10 @@ export function defaults() {
     return {
         version: VERSION,
         setupDone: false,
-        modules: Object.fromEntries(MODULES.map(m => [m.id, true])),
+        modules: Object.fromEntries(MODULES.map(m => [m.id, !m.offByDefault])),
         shortcuts: Object.fromEntries(MODULES.filter(m => m.shortcut).map(m => [m.id, m.shortcut])),
         clipboard: {maxItems: 100, maxDays: 30, paused: false},
+        screenshots: {folder: '', name: 'Screenshot {date} {time}'},
         popupPosition: 'pointer',
         trayIcon: true,
         checkUpdates: true,
@@ -75,11 +76,14 @@ export function readJson(path, fallback) {
 
 export const writeJson = (path, data) => writePrivate(path, JSON.stringify(data, null, 2));
 
+// Settings from any saved object: known keys only, numbers kept in range.
+export const normalize = saved => limit(merge(defaults(), saved));
+
 export function load(path = settingsPath()) {
     const saved = readJson(path, null);
     if (isObject(saved) && saved.version !== VERSION)
         writeJson(`${path}.v${saved.version}.bak`, saved);
-    return limit(merge(defaults(), saved));
+    return normalize(saved);
 }
 
 // A hand-edited number must not wipe the history or break a window.

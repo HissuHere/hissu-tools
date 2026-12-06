@@ -36,6 +36,19 @@
       "shot": "emoji"
     },
     {
+      "id": "snippets",
+      "icon": "file-text",
+      "tab": "Snippets",
+      "title": "Text you paste again and again",
+      "text": "Press Super Shift X, pick a snippet and it is pasted where you were typing. {date} and {time} are filled in for you.",
+      "points": [
+        "Add and edit them on the Snippets page",
+        "Search by name or text",
+        "Kept on your computer, and included in backups"
+      ],
+      "shot": "snippets"
+    },
+    {
       "id": "markup",
       "icon": "scissors",
       "tab": "Mark up",
@@ -62,6 +75,19 @@
       ],
       "shot": "snap",
       "wide": true
+    },
+    {
+      "id": "launcher",
+      "icon": "search",
+      "tab": "Launcher",
+      "title": "Open an app or do a sum",
+      "text": "Press Alt Space and type. An app name opens it; a sum shows the answer, and Enter copies it.",
+      "points": [
+        "Percentages, powers, roots and more",
+        "Finds apps as soon as they are installed",
+        "Nothing you type leaves your computer"
+      ],
+      "shot": "launcher"
     },
     {
       "id": "tray",
@@ -145,15 +171,28 @@
     [
       "Keep on top",
       "Super Ctrl T"
+    ],
+    [
+      "Text snippets",
+      "Super Shift X"
+    ],
+    [
+      "Launcher and calculator",
+      "Alt Space"
     ]
   ],
   "ready": [
     "Clipboard history with search, pins and pictures",
+    "Text snippets",
     "Paste as plain text",
-    "Snip and mark up",
+    "Snip and mark up, with your own folder and file names",
     "Colour picker",
     "Emoji and symbols",
     "Snap layouts and keep on top",
+    "Launcher and calculator",
+    "Remember window positions (off until you switch it on)",
+    "Windows or Mac style shortcuts",
+    "Export and import settings",
     "Keep awake",
     "Top bar icon and signed updates"
   ],

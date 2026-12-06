@@ -10,7 +10,9 @@ import {PickPixel} from 'resource:///org/gnome/shell/ui/screenshot.js';
 
 import {Awake} from './awake.js';
 import {Clipboard} from './clipboard.js';
+import {Launcher} from './launcher.js';
 import {Picker} from './picker.js';
+import {WindowPositions} from './positions.js';
 import {look} from './popup.js';
 import {isNormal, openSnap} from './snap.js';
 import {Tray} from './tray.js';
@@ -20,6 +22,8 @@ import {stylesheet} from './core/appearance.js';
 import {Guard} from './core/guard.js';
 import {History} from './core/history.js';
 import {hexColor} from './core/format.js';
+import {place as placeScreenshot} from './core/screenshots.js';
+import {loadSnippets} from './core/snippets.js';
 import {MODULES} from './core/modules.js';
 import {VERSION} from './core/version.js';
 
@@ -57,9 +61,12 @@ export default class HissuTools extends Extension {
             tabs: () => [
                 ...(this._on('clipboard') && this._history ? ['clipboard'] : []),
                 ...(this._on('emoji') ? ['emoji', 'symbols'] : []),
+                ...(this._on('snippets') ? ['snippets'] : []),
             ],
             history: () => this._history,
             emoji: () => this._emoji(),
+            snippets: () => loadSnippets(),
+            editSnippets: () => this._runApp('--page snippets'),
             paste: item => this._guard.run('clipboard', () => this._paste(item)),
             copyText: text => {
                 this._clipboard.setText(text, {record: false});
@@ -72,6 +79,14 @@ export default class HissuTools extends Extension {
             },
         });
 
+        this._launcher = new Launcher({
+            copy: text => {
+                this._clipboard.setText(text);
+                this._notify('Answer copied', text);
+            },
+            launch: app => app.launch([], global.create_app_launch_context(0, -1)),
+        });
+
         this._signals.push([global.display, global.display.connect('accelerator-activated',
             (_display, action) => {
                 const id = this._actions.get(action);
@@ -79,7 +94,7 @@ export default class HissuTools extends Extension {
                     this._open(id);
             })]);
         this._signals.push([Main.screenshotUI, Main.screenshotUI.connect('screenshot-taken',
-            (_ui, file) => this._guard.run('snip', () => this._offerMarkUp(file)))]);
+            (_ui, file) => this._guard.run('snip', () => this._offerMarkUp(this._placeScreenshot(file))))]);
 
         // Another extension coming or going can take or free a key.
         this._signals.push([Main.extensionManager, Main.extensionManager.connect('extension-state-changed',
@@ -119,6 +134,8 @@ export default class HissuTools extends Extension {
         this._ungrab();
         this._picker.close(true);
         this._snap?.close(true);
+        this._launcher.close(true);
+        this._positions?.destroy();
         this._unloadLook();
         this._clipboard.destroy();
         this._awake?.destroy();
@@ -128,8 +145,8 @@ export default class HissuTools extends Extension {
             GLib.source_remove(this._pickTimer);
         this._source?.destroy();
         this._pickTimer = 0;
-        this._awake = this._snap = this._source = this._dbus = null;
-        this._picker = this._clipboard = this._history = this._emojiList = null;
+        this._awake = this._snap = this._source = this._dbus = this._positions = null;
+        this._picker = this._launcher = this._clipboard = this._history = this._emojiList = null;
         this._guard = this._settings = this._actions = null;
     }
 
@@ -153,6 +170,7 @@ export default class HissuTools extends Extension {
         if (JSON.stringify(this._settings) !== before) {
             this._picker.close();
             this._snap?.close();
+            this._launcher.close();
         }
         if (this._history) {
             this._history.limits = this._settings.clipboard;
@@ -224,6 +242,15 @@ export default class HissuTools extends Extension {
             this._tray = null;
         }
         this._tray?.sync();
+        if (this._on('positions') && !this._positions) {
+            this._guard.run('positions', () => {
+                this._positions = new WindowPositions(GLib.build_filenamev([Config.dataDir(), 'positions.json']),
+                    fn => this._guard.run('positions', fn));
+            });
+        } else if (!this._on('positions') && this._positions) {
+            this._positions.destroy();
+            this._positions = null;
+        }
         if (this._on('awake') && !this._awake) {
             this._guard.run('awake', () => {
                 this._awake = new Awake(fn => this._guard.run('awake', fn));
@@ -309,6 +336,12 @@ export default class HissuTools extends Extension {
                 break;
             case 'emoji':
                 this._picker.open('emoji', position);
+                break;
+            case 'snippets':
+                this._picker.open('snippets', position);
+                break;
+            case 'launcher':
+                this._launcher.open();
                 break;
             case 'plaintext':
                 this._clipboard.getText(text => {
@@ -396,6 +429,20 @@ export default class HissuTools extends Extension {
             notification.connect('activated', onClick);
         }
         this._source.addNotification(notification);
+    }
+
+    // Moves a new screenshot to the folder and name chosen in the settings.
+    _placeScreenshot(file) {
+        const path = file.get_path();
+        if (!path || !this._on('snip'))
+            return file;
+        try {
+            const to = placeScreenshot(path, this._settings.screenshots);
+            return to === path ? file : Gio.File.new_for_path(to);
+        } catch (e) {
+            this._notify('Could not move the snip', `${e.message}. It stays where GNOME saved it.`);
+            return file;
+        }
     }
 
     _offerMarkUp(file) {

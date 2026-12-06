@@ -7,7 +7,8 @@ Version 0.1.0 is written and passes its tests in a headless GNOME 50. It is not 
 Next, in order:
 1. Linux: use it on a real desktop and fix what shows up (see "Not yet checked" below).
 2. Make the signing key and publish the first release ([updates](updates.md)).
-3. Build the missing tools in [features](plan/features.md).
+3. Build the tools still missing in [features](plan/features.md): GIF, copy text from the
+   screen, file tools, key remapping, send to phone, add-ons.
 4. KDE, Cinnamon and Xfce.
 
 Anywhere, including Windows: the website (`node site/serve.mjs`) and docs. The app cannot be

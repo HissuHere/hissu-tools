@@ -16,6 +16,13 @@ import {hasKey, isNewer} from '../core/update.js';
 import {VERSION} from '../core/version.js';
 import {LAYOUTS, zoneRect} from '../core/layouts.js';
 import {MODULES} from '../core/modules.js';
+import {rank} from '../core/apps.js';
+import * as Backup from '../core/backup.js';
+import {calculate} from '../core/calc.js';
+import {fit, Positions} from '../core/positions.js';
+import {PRESETS, presetOf} from '../core/presets.js';
+import {fileName, freePath, place} from '../core/screenshots.js';
+import {clean, expand, find, loadSnippets, saveSnippets} from '../core/snippets.js';
 
 const tmp = GLib.dir_make_tmp('hissu-test-XXXXXX');
 const path = (...parts) => GLib.build_filenamev([tmp, ...parts]);
@@ -265,6 +272,161 @@ test('desktop shortcuts: found, replaced and given back', () => {
     ok(restoreAll() > 0);
     eq(settings.get_strv('toggle-message-tray'), ['<Super>v', '<Super>m']);
     eq(restoreAll(), 0);
+});
+
+test('calculator: sums, functions and percentages', () => {
+    const sums = {'2+3*4': '14', '(2+3)*4': '20', '12*(3+4)': '84', '2^10': '1024', '-2^2': '-4', '2^-1': '0.5',
+        '10/4': '2.5', '7 % 3': '1', '50%': '0.5', '10% of 50': '5', 'sqrt(16)+1': '5', 'max(2, 9, 4)': '9',
+        'pi*2': '6.28318530718', '0.1+0.2': '0.3', '5!': '120', '6 × 7': '42', '9 ÷ 3': '3', 'ROUND(2.6)': '3'};
+    for (const [text, answer] of Object.entries(sums))
+        eq(calculate(text), answer);
+});
+test('calculator: things that are not sums give nothing', () => {
+    for (const text of ['', '42', '3.5', 'hello', '1/0', '2+', '(1', '1)', 'sqrt(', 'foo(2)', '2 3', 'constructor',
+        '__proto__', 'sqrt(-1)', '171!', '2.5!', '1+1; 2', 'x', '$(rm -rf)', `${'('.repeat(200)}1${')'.repeat(200)}`])
+        eq(calculate(text), null);
+    eq(calculate(null), null);
+    eq(calculate(`1${'+1'.repeat(150)}`), null); // longer than the limit
+});
+test('launcher: apps are ranked by how well the name matches', () => {
+    const apps = [{id: 'a', name: 'Files'}, {id: 'b', name: 'Text Editor', keywords: 'notes write'},
+        {id: 'c', name: 'Firefox'}, {id: 'd', name: 'Profile Settings'}, {id: 'e', name: 'Settings'}];
+    eq(rank(apps, 'fi').map(a => a.id), ['a', 'c', 'd']); // a name that only contains it comes last
+    eq(rank(apps, 'settings').map(a => a.id), ['e', 'd']);
+    eq(rank(apps, 'ed').map(a => a.id), ['b']);
+    eq(rank(apps, 'write').map(a => a.id), ['b']);
+    eq(rank(apps, '  '), []);
+    eq(rank(apps, 'zzz'), []);
+});
+test('snippets: keep good ones, fill in date and time, search', () => {
+    const file = path('snippets.json');
+    eq(loadSnippets(file), []);
+    saveSnippets([{id: 'a', name: ' Address ', text: '1 Road\nTown'}, {name: '', text: 'no name'},
+        {name: 'empty', text: ''}, {id: 'a', name: 'Dup', text: 'x'}, 5, null], file);
+    const list = loadSnippets(file);
+    eq(list.map(s => s.name), ['Address', 'Dup']);
+    ok(list[0].id !== list[1].id, 'ids must be unique');
+    ok(clean('nope').length === 0);
+    eq(expand('On {date} at {time} {other}', new Date(2026, 11, 6, 9, 5)), 'On 2026-12-06 at 09:05 {other}');
+    eq(find(list, 'road').map(s => s.name), ['Address']);
+    eq(find(list, 'ADD town').map(s => s.name), ['Address']);
+    Config.writePrivate(file, '{broken');
+    eq(loadSnippets(file), []);
+    eq(mode(file), 0o600);
+});
+test('shortcut styles: windows, mac and custom', () => {
+    eq(presetOf(Config.defaults().shortcuts), 'windows');
+    eq(presetOf({...Config.defaults().shortcuts, ...PRESETS.mac}), 'mac');
+    eq(presetOf({...Config.defaults().shortcuts, snap: '<Super>g'}), 'custom');
+    for (const preset of Object.values(PRESETS)) {
+        const keys = Object.values(preset).map(normalize);
+        eq(new Set(keys).size, keys.length); // no two tools share a key
+    }
+    eq(Object.keys(PRESETS.mac).sort(), Object.keys(PRESETS.windows).sort());
+});
+test('modules: window positions start switched off, the rest on', () => {
+    const modules = Config.defaults().modules;
+    eq([modules.positions, modules.launcher, modules.snippets, modules.clipboard], [false, true, true, true]);
+});
+test('screenshots: names are safe and never overwrite', () => {
+    const now = new Date(2026, 11, 6, 14, 30, 5);
+    eq(fileName('Shot {date} {time}', now), 'Shot 2026-12-06 14-30-05.png');
+    eq(fileName('../../etc/passwd', now), '..-..-etc-passwd.png'.replace(/^\.+/, ''));
+    eq(fileName('', now), 'Screenshot 2026-12-06 14-30-05.png');
+    eq(fileName('.hidden', now), 'hidden.png');
+    eq(fileName('name.png', now), 'name.png');
+    ok(!fileName('a/b\\c\n', now).match(/[/\\\n]/));
+    ok(fileName('x'.repeat(500), now).length <= 104);
+    const dir = path('shots');
+    GLib.mkdir_with_parents(dir, 0o755);
+    GLib.file_set_contents(path('shots', 'A.png'), 'x');
+    eq(freePath(dir, 'A.png'), path('shots', 'A (2).png'));
+    eq(freePath(dir, 'B.png'), path('shots', 'B.png'));
+});
+test('screenshots: a snip moves to the chosen folder and name', () => {
+    const from = path('GNOME shot.png');
+    GLib.file_set_contents(from, 'pixels');
+    const now = new Date(2026, 11, 6, 14, 30, 5);
+    eq(place(from, {folder: '', name: 'Screenshot {date} {time}'}, now), from); // nothing chosen
+    const to = place(from, {folder: path('my', 'folder'), name: 'Snip {date}'}, now);
+    eq(to, path('my', 'folder', 'Snip 2026-12-06.png'));
+    ok(!GLib.file_test(from, GLib.FileTest.EXISTS) && GLib.file_test(to, GLib.FileTest.EXISTS));
+    const again = path('GNOME shot 2.png');
+    GLib.file_set_contents(again, 'more');
+    eq(place(again, {folder: path('my', 'folder'), name: 'Snip {date}'}, now), path('my', 'folder', 'Snip 2026-12-06 (2).png'));
+    GLib.file_set_contents(path('plain'), 'a file');
+    let failed = false;
+    GLib.file_set_contents(path('gone.png'), 'x');
+    try {
+        place(path('gone.png'), {folder: path('plain', 'inside'), name: 'x'}, now);
+    } catch {
+        failed = true;
+    }
+    ok(failed, 'a folder that cannot be made must be reported');
+    ok(GLib.file_test(path('gone.png'), GLib.FileTest.EXISTS), 'the snip must not be lost');
+});
+test('backup: export, import, and files that are not ours', () => {
+    const settings = Config.defaults();
+    settings.setupDone = true;
+    settings.shortcuts.snap = '<Super>g';
+    settings.clipboard.maxItems = 50;
+    const text = Backup.bundle(settings, [{id: 'a', name: 'Hi', text: 'Hello'}]);
+    ok(!text.includes('setupDone'), 'setup state is not exported');
+    const current = Config.defaults();
+    current.setupDone = true;
+    const got = Backup.read(text, current);
+    eq([got.settings.shortcuts.snap, got.settings.clipboard.maxItems, got.settings.setupDone], ['<Super>g', 50, true]);
+    eq(got.snippets.map(s => s.name), ['Hi']);
+    const bad = value => {
+        try {
+            Backup.read(value);
+        } catch (e) {
+            return e.message;
+        }
+        return null;
+    };
+    ok(bad('{nope'), 'broken json');
+    ok(bad('{"hello": 1}'), 'someone else\'s json');
+    ok(bad('[]'), 'an array');
+    ok(bad(JSON.stringify({app: 'hissu-tools', format: 99, settings: {}})).includes('newer'), 'newer format');
+    ok(bad('x'.repeat(3_000_000)), 'too big');
+    const hostile = Backup.read(JSON.stringify({app: 'hissu-tools', format: 1, settings: {
+        clipboard: {maxItems: 99999999}, shortcuts: {snap: '<Super>g; rm -rf', clipboard: '<Super><Shift>x', evil: 'x'},
+        screenshots: {folder: 'a'.repeat(900), name: 5}, modules: {clipboard: 'yes'}}, snippets: 'nope'}));
+    eq(hostile.settings.clipboard.maxItems, 1000);
+    eq(hostile.settings.shortcuts.snap, '<Super>z');
+    eq(hostile.settings.shortcuts.clipboard, '<Super><Shift>x');
+    eq(hostile.settings.shortcuts.evil, undefined);
+    eq([hostile.settings.screenshots.folder.length, hostile.settings.screenshots.name], [300, 'Screenshot {date} {time}']);
+    eq([hostile.settings.modules.clipboard, hostile.snippets], [true, []]);
+});
+test('window positions: remembered per app, and fitted to the screens', () => {
+    const file = path('positions.json');
+    const p = new Positions(file);
+    ok(p.set('firefox', {x: 10, y: 20, width: 800, height: 600, maximized: false}));
+    ok(!p.set('firefox', {x: 10, y: 20, width: 800, height: 600, maximized: false}), 'no change, no save');
+    ok(!p.set('tiny', {x: 0, y: 0, width: 5, height: 5}), 'a sliver is not kept');
+    ok(!p.set('', {x: 0, y: 0, width: 500, height: 500}));
+    ok(!p.set('nan', {x: NaN, y: 0, width: 500, height: 500}));
+    p.save();
+    eq(new Positions(file).get('firefox'), {x: 10, y: 20, width: 800, height: 600, maximized: false});
+    Config.writePrivate(file, JSON.stringify({a: {x: 1, y: 2, width: 300, height: 300}, b: 'junk', c: null}));
+    eq(Object.keys(new Positions(file).apps), ['a']);
+    Config.writePrivate(file, '{broken');
+    eq(new Positions(file).apps, {});
+    const many = new Positions(path('many.json'));
+    for (let i = 0; i < 250; i++)
+        many.set(`app${i}`, {x: i, y: 0, width: 300, height: 300});
+    eq([Object.keys(many.apps).length, many.get('app0'), !!many.get('app249')], [200, null, true]);
+    const screen = {x: 0, y: 30, width: 1920, height: 1050};
+    eq(fit({x: 100, y: 100, width: 800, height: 600}, [screen]), {x: 100, y: 100, width: 800, height: 600});
+    eq(fit({x: 3000, y: 2000, width: 800, height: 600}, [screen]), {x: 1120, y: 480, width: 800, height: 600});
+    eq(fit({x: -500, y: -500, width: 800, height: 600}, [screen]), {x: 0, y: 30, width: 800, height: 600});
+    eq(fit({x: 0, y: 0, width: 5000, height: 4000}, [screen]), {x: 0, y: 30, width: 1920, height: 1050});
+    const second = {x: 1920, y: 0, width: 1280, height: 1024};
+    eq(fit({x: 2000, y: 100, width: 800, height: 600}, [screen, second]).x, 2000);
+    eq(fit({x: 2000, y: 100, width: 800, height: 600}, [screen]).x, 1120); // the second screen is gone
+    eq(fit({x: 0, y: 0, width: 800, height: 600}, []), null);
 });
 
 print(`unit: ${passed} passed, ${failed} failed`);

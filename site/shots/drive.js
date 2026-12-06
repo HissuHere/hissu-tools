@@ -53,7 +53,7 @@ new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}).set_boolean('sh
 // Free the two keys the desktop uses, so the tools can take them.
 const take = `${work}/take.js`;
 GLib.file_set_contents(take, `import {replace} from 'file://${work}/data/hissu-tools/core/clash.js';
-    replace('<Super>v'); replace('<Super>period');`);
+    replace('<Super>v'); replace('<Super>period'); replace('<Alt>space');`);
 GLib.spawn_sync(null, ['gjs', '-m', take], null, GLib.SpawnFlags.SEARCH_PATH, null);
 
 const look = (appearance = {}) => save({appearance: {style: 'glass', mode: tone, theme: 'ocean', ...appearance}});
@@ -83,6 +83,22 @@ async function popup(name, keys, prepare) {
 await popup('clipboard', ['Super_L', 'v']);
 await popup('emoji', ['Super_L', 'period']);
 await popup('symbols', ['Super_L', 'period'], () => press('Control_L', 'Tab'));
+GLib.file_set_contents(`${work}/config/hissu-tools/snippets.json`, JSON.stringify([
+    {id: '1', name: 'Home address', text: '12 Garden Lane, Springfield'},
+    {id: '2', name: 'Meeting reply', text: 'Thanks for your message. I will answer by {date}.'},
+    {id: '3', name: 'Sign-off', text: 'Kind regards,\nSara'},
+    {id: '4', name: 'Out of office', text: 'I am away until Monday and will reply when I am back.'}]));
+await popup('snippets', ['Super_L', 'Shift_L', 'x']);
+press('Alt_L', 'space');
+await sleep(1300);
+for (const key of ['parenleft', '1', '2', '5', '0', 'minus', '2', '0', '0', 'parenright', 'asterisk', '1', '2', 'percent']) {
+    press(key);
+    await sleep(60);
+}
+await sleep(700);
+cut('launcher', rectOf('ext._launcher.popup._frame'), 28);
+press('Escape');
+await sleep(500);
 for (const [name, appearance] of [['glass', {}], ['gradient', {style: 'gradient', theme: 'sunset'}],
     ['solid', {style: 'solid', theme: 'forest'}], ['grape', {style: 'gradient', theme: 'grape'}]]) {
     look(appearance);
@@ -112,7 +128,7 @@ for (let i = 0; i < 100 && title() !== 'Hissu Tools'; i++)
     await sleep(200);
 await sleep(2000);
 cut('app-tools', frame(), 0);
-for (const page of ['clipboard', 'appearance', 'general']) {
+for (const page of ['clipboard', 'snippets', 'appearance', 'general']) {
     app('--page', page);
     await sleep(1400);
     cut(`app-${page}`, frame(), 0);

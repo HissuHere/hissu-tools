@@ -4,6 +4,12 @@ Entries look like `- [tag] **Short title.** Details.` Tags: new, better, fix, se
 Add `!` after the tag for important ones. Titles stay under 45 characters.
 
 ## Unreleased
+- [new] **Text snippets.** Paste text you use often with Super+Shift+X.
+- [new] **Launcher and calculator.** Open apps and do sums from Alt+Space.
+- [new] **Remember window positions.** Apps open where you left them. Off until you switch it on.
+- [new] **Mac style shortcuts.** Choose Windows or Mac style, or keep your own.
+- [new] **Screenshot folder and names.** Choose where snips go and what they are called.
+- [new] **Export and import.** Back up settings and snippets in one file.
 - [new] **One-line install and updates.** Signed releases, checked before they install.
 - [new] **Top bar icon.** Reach the tools and settings from the top bar, or hide it.
 - [new] **Clipboard history.** Search, pin and paste text and pictures with Super+V.

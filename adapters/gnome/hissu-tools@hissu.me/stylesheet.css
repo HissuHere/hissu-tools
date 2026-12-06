@@ -1,5 +1,5 @@
 .hissu-panel { padding: 12px; spacing: 8px; }
-.hissu-picker { width: 380px; height: 500px; }
+.hissu-picker { width: 440px; height: 500px; }
 .hissu-tabs { spacing: 4px; }
 .hissu-tab { padding: 7px 8px 3px 8px; border-radius: 10px; }
 .hissu-category:checked { background-color: st-transparentize(-st-accent-color, 0.65); }
@@ -16,8 +16,8 @@
 .hissu-row:hover { background-color: rgba(128, 128, 128, 0.22); }
 .hissu-row:selected { background-color: st-transparentize(-st-accent-color, 0.65); }
 .hissu-row-main { padding: 6px 8px; border-radius: 10px; }
-.hissu-text { width: 260px; }
-.hissu-thumb { width: 260px; height: 80px; background-size: contain; }
+.hissu-text { width: 320px; }
+.hissu-thumb { width: 320px; height: 80px; background-size: contain; }
 .hissu-dim { font-size: 0.8em; }
 .hissu-small { padding: 6px; }
 .hissu-pinned { color: -st-accent-color; }
@@ -34,9 +34,16 @@
 .hissu-zone:hover, .hissu-zone:selected, .hissu-zone:focus { background-color: -st-accent-color; }
 .hissu-tab-content { spacing: 7px; }
 .hissu-row, .hissu-tab, .hissu-category, .hissu-char, .hissu-zone, .hissu-text-button { transition-duration: 150ms; }
-.hissu-picker.compact { width: 340px; height: 420px; padding: 8px; spacing: 6px; }
+.hissu-picker.compact { width: 400px; height: 420px; padding: 8px; spacing: 6px; }
 .hissu-picker.compact .hissu-row { padding-top: 0; padding-bottom: 0; margin-bottom: 2px; }
 .hissu-picker.compact .hissu-row-main { padding: 4px 8px; }
-.hissu-picker.compact .hissu-text { width: 220px; }
-.hissu-picker.compact .hissu-thumb { width: 220px; height: 56px; }
+.hissu-picker.compact .hissu-text { width: 280px; }
+.hissu-picker.compact .hissu-thumb { width: 280px; height: 56px; }
 .hissu-picker.compact .hissu-char { width: 39px; height: 39px; font-size: 19px; }
+
+.hissu-snippet-name { font-weight: bold; }
+.hissu-launcher { width: 420px; }
+.hissu-launcher .hissu-scroll { max-height: 360px; }
+.hissu-launcher-row { padding: 6px 10px; }
+.hissu-app { spacing: 12px; }
+.hissu-answer { font-size: 1.5em; font-weight: bold; }

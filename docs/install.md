@@ -53,7 +53,8 @@ desktop are given back. Log out and back in to finish.
 | --- | --- |
 | App | `~/.local/share/hissu-tools/` |
 | GNOME extension | `~/.local/share/gnome-shell/extensions/hissu-tools@hissu.me/` |
-| Settings | `~/.config/hissu-tools/` |
+| Settings and snippets | `~/.config/hissu-tools/` |
+| Remembered window places | `~/.local/share/hissu-tools/positions.json` |
 | Clipboard history | `~/.local/share/hissu-tools/history/` |
 
 ## Problems

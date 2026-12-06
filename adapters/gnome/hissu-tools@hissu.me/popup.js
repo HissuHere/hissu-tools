@@ -79,6 +79,14 @@ export const Popup = GObject.registerClass({
         this._animateIn();
     }
 
+    // For a window whose content changes size: draw the background again for the new size.
+    refit() {
+        if (!this._grab)
+            return;
+        const [, , width, height] = this._frame.get_preferred_size();
+        this._paint(Math.round(width), Math.round(height));
+    }
+
     _animateIn() {
         const motion = OPEN[look.motion];
         if (!motion)

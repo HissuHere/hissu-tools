@@ -48,7 +48,7 @@ async function test(name, fn) {
     }
 }
 
-const popupOpen = () => shell('!!(ext._picker?.popup || ext._snap)');
+const popupOpen = () => shell('!!(ext._picker?.popup || ext._snap || ext._launcher?.popup)');
 const rect = () => shell(`const r = global.display.focus_window?.get_frame_rect(); r && [r.x, r.y, r.width, r.height]`);
 const clientFocused = () => shell(`global.display.focus_window?.get_title() ?? null`) === 'Test client';
 
@@ -88,7 +88,7 @@ await test('extension is running with every tool working', () => {
 });
 
 await test('welcome screen: offers the desktop keys and takes them over', async () => {
-    eq(status().clashes.sort(), ['clipboard', 'emoji']);
+    eq(status().clashes.sort(), ['clipboard', 'emoji', 'launcher']);
     startApp();
     await until(() => title() === 'Hissu Tools', 'window', 15000);
     await sleep(2500);
@@ -101,7 +101,7 @@ await test('welcome screen: offers the desktop keys and takes them over', async 
 });
 
 await test('settings app: change a shortcut by pressing it', async () => {
-    await click(804, 671); // the Super+Z button
+    await click(804, 727); // the Super+Z button
     await sleep(1500);
     screenshot('app-shortcut-permission');
     await click(730, 465); // GNOME asks once: Allow
@@ -109,7 +109,7 @@ await test('settings app: change a shortcut by pressing it', async () => {
     screenshot('app-shortcut');
     press('Super_L', 'Control_L', 'g');
     await until(() => settings().shortcuts.snap === '<Control><Super>g', `got ${settings().shortcuts?.snap}`);
-    await click(804, 671);
+    await click(804, 727);
     await sleep(800);
     press('Super_L', 'z');
     await until(() => settings().shortcuts.snap === '<Super>z', `got ${settings().shortcuts?.snap}`);
@@ -117,7 +117,7 @@ await test('settings app: change a shortcut by pressing it', async () => {
 });
 
 await test('settings app: other pages', async () => {
-    for (const page of ['clipboard', 'appearance', 'general']) {
+    for (const page of ['clipboard', 'snippets', 'appearance', 'general']) {
         startApp('--page', page);
         await sleep(900);
         screenshot(`app-${page}`);
@@ -504,6 +504,151 @@ await test('mark-up editor opens a snip and saves a copy', async () => {
     press('Control_L', 'c');
     await until(() => history().length > before && history()[0].kind === 'image', 'edited picture copied');
     shell('global.display.focus_window.delete(global.get_current_time())');
+});
+
+const writeSettings = change => GLib.file_set_contents(`${work}/config/hissu-tools/settings.json`,
+    JSON.stringify({...settings(), version: 1, ...change}));
+const filesIn = dir => {
+    const names = [];
+    try {
+        const handle = GLib.Dir.open(dir, 0);
+        for (let name; (name = handle.read_name());)
+            names.push(name);
+    } catch {
+        // No such folder yet.
+    }
+    return names;
+};
+// Click the middle of a thing inside the shell, with the real mouse.
+const clickOn = async code => {
+    const [x, y, w, h] = shell(`const a = ${code}; const [x, y] = a.get_transformed_position();
+        const [w, h] = a.get_transformed_size(); [x, y, w, h]`);
+    await click(Math.round(x + w / 2), Math.round(y + h / 2));
+};
+const type = async text => {
+    for (const key of text) {
+        press({' ': 'space', '*': 'asterisk', '(': 'parenleft', ')': 'parenright', '+': 'plus', '/': 'slash'}[key] ?? key);
+        await sleep(40);
+    }
+};
+
+await test('snippets: listed, searched, pasted with the date filled in', async () => {
+    GLib.file_set_contents(`${work}/config/hissu-tools/snippets.json`, JSON.stringify([
+        {id: '1', name: 'Address', text: '1 Test Road\nTown'}, {id: '2', name: 'Today', text: 'Date: {date}'}]));
+    client('clear');
+    await open('Super_L', 'Shift_L', 'x');
+    eq(shell('ext._picker.tab'), 'snippets');
+    eq(shell('ext._picker.cells.length'), 2);
+    screenshot('snippets');
+    await type('tod');
+    await sleep(400);
+    eq(shell('ext._picker.cells.length'), 1);
+    press('Return');
+    await until(() => /^Date: \d{4}-\d\d-\d\d$/.test(typed()), `pasted, got "${typed()}"`);
+    await sleep(500);
+    ok(!history().some(i => i.text?.startsWith('Date:')), 'a snippet went into the clipboard history');
+});
+
+await test('snippets: a mouse click pastes, and Ctrl+Tab reaches the tab', async () => {
+    client('clear');
+    await open('Super_L', 'v');
+    for (let i = 0; i < 4 && shell('ext._picker.tab') !== 'snippets'; i++) {
+        press('Control_L', 'Tab');
+        await sleep(300);
+    }
+    eq(shell('ext._picker.tab'), 'snippets');
+    await clickOn('ext._picker.cells[0].actor');
+    await until(() => typed() === '1 Test Road\nTown', `pasted, got "${typed()}"`);
+});
+
+await test('launcher: a sum is answered and copied', async () => {
+    await open('Alt_L', 'space');
+    screenshot('launcher');
+    await type('12*(3+4)');
+    await sleep(500);
+    eq(shell('ext._launcher.cells.length'), 1);
+    screenshot('launcher-sum');
+    press('Return');
+    await until(() => history()[0]?.text === '84', `copied, got ${history()[0]?.text}`);
+    await until(() => !popupOpen(), 'closed');
+});
+
+await test('launcher: finds an app, opens it with the mouse, says when nothing matches', async () => {
+    await open('Alt_L', 'space');
+    await type('zzqq');
+    await sleep(500);
+    eq(shell('ext._launcher.cells.length'), 0);
+    screenshot('launcher-none');
+    press('Control_L', 'a');
+    press('BackSpace');
+    await type('hissu');
+    await sleep(500);
+    ok(shell('ext._launcher.cells.length') >= 1, 'Hissu Tools not found');
+    screenshot('launcher-app');
+    await clickOn('ext._launcher.cells[0].actor');
+    await until(() => title() === 'Hissu Tools', 'the settings window opened', 15000);
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    await sleep(800);
+});
+
+await test('screenshots: a snip is saved to the chosen folder under the chosen name', async () => {
+    const folder = `${work}/snips`;
+    writeSettings({screenshots: {folder, name: 'Snip {date}'}});
+    await sleep(800);
+    press('Super_L', 'Shift_L', 's');
+    await until(() => shell('Main.screenshotUI.visible'), 'screenshot UI');
+    await sleep(500);
+    press('Return');
+    await until(() => filesIn(folder).some(n => /^Snip \d{4}-\d\d-\d\d\.png$/.test(n)),
+        `snip in the folder, found ${JSON.stringify(filesIn(folder))}`);
+    await until(() => shell(`Main.messageTray.getSources().flatMap(s => s.notifications)
+        .some(n => n.title === 'Snip saved')`), 'notification');
+    writeSettings({screenshots: {folder: '', name: ''}});
+    await sleep(600);
+});
+
+await test('shortcut style: Mac keys work and Windows keys come back', async () => {
+    writeSettings({shortcuts: {snip: '<Super><Shift>4', clipboard: '<Super><Shift>v'}});
+    await sleep(900);
+    press('Super_L', 'Shift_L', '4');
+    await until(() => shell('Main.screenshotUI.visible'), 'Super+Shift+4 opened the screenshot tool');
+    press('Escape');
+    await until(() => !shell('Main.screenshotUI.visible'), 'closed');
+    await open('Super_L', 'Shift_L', 'v');
+    eq(shell('ext._picker.tab'), 'clipboard');
+    await close();
+    writeSettings({shortcuts: {}});
+    await sleep(900);
+    await open('Super_L', 'v');
+    await close();
+});
+
+await test('positions: a window opens where it was left', async () => {
+    writeSettings({modules: {positions: true}});
+    await sleep(900);
+    startApp();
+    await until(() => title() === 'Hissu Tools', 'window', 15000);
+    await sleep(1200);
+    shell(`global.display.focus_window.move_resize_frame(true, 120, 140, 700, 520)`);
+    await sleep(2500);
+    ok(read(`${work}/data/hissu-tools/positions.json`).includes('"x": 120'), 'the place was not saved');
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    await until(() => title() !== 'Hissu Tools', 'window closed');
+    startApp();
+    await until(() => title() === 'Hissu Tools', 'window again', 15000);
+    await until(() => JSON.stringify(rect()) === '[120,140,700,520]', `restored, got ${JSON.stringify(rect())}`);
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    writeSettings({modules: {}});
+    await sleep(600);
+});
+
+await test('snippets page: add one in the app', async () => {
+    startApp('--page', 'snippets');
+    await until(() => title() === 'Hissu Tools', 'window', 15000);
+    await sleep(1500);
+    screenshot('app-snippets');
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    await sleep(600);
 });
 
 await test('turning the extension off and on again is clean', async () => {

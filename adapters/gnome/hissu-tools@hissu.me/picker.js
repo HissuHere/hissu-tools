@@ -8,6 +8,7 @@ import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/a
 import {look, Popup} from './popup.js';
 import {age, preview} from './core/format.js';
 import {SYMBOLS} from './core/symbols.js';
+import {expand, find} from './core/snippets.js';
 
 const COLUMNS = 8;
 const EMOJI_LIMIT = 400;
@@ -15,7 +16,7 @@ const EMOJI_LIMIT = 400;
 const EMOJI_GROUPS = [[0, 'smileys', 'Smileys and feelings'], [1, 'people', 'People'],
     [3, 'animals', 'Animals and nature'], [4, 'food', 'Food and drink'], [5, 'travel', 'Travel and places'],
     [6, 'activities', 'Activities'], [7, 'objects', 'Objects'], [8, 'signs', 'Signs'], [9, 'flags', 'Flags']];
-const TITLES = {clipboard: 'Clipboard', emoji: 'Emoji', symbols: 'Symbols'};
+const TITLES = {clipboard: 'Clipboard', emoji: 'Emoji', symbols: 'Symbols', snippets: 'Snippets'};
 const ICONS = import.meta.url.replace(/[^/]*$/, 'core/icons/');
 // Single-colour line icons, in the tone that suits the background.
 const lineIcon = (name, size) => new St.Icon({icon_size: size, gicon: new Gio.FileIcon({
@@ -40,7 +41,7 @@ function iconButton(icon, name, onClick, styleClass = '') {
 }
 
 export class Picker {
-    // actions: tabs, history, emoji, paste(item), copyText(text), setPaused(bool), isPaused()
+    // actions: tabs, history, emoji, snippets, editSnippets, paste(item), copyText(text), setPaused(bool), isPaused()
     constructor(actions) {
         this.actions = actions;
         this.popup = null;
@@ -132,6 +133,8 @@ export class Picker {
         const query = this.search.text.trim();
         if (this.tab === 'clipboard')
             this._fillClipboard(query);
+        else if (this.tab === 'snippets')
+            this._fillSnippets(query);
         else
             this._fillGrid(query.toLowerCase());
         this.categories.visible = this.categories.get_n_children() > 0;
@@ -198,6 +201,34 @@ export class Picker {
             this.footer.add_child(label('Paused: new copies are not kept', 'hissu-dim',
                 {x_expand: true, opacity: 170}));
         }
+    }
+
+    _fillSnippets(query) {
+        const all = this.actions.snippets();
+        const items = find(all, query);
+        this.header.add_child(this._heading(query ? 'Results' : 'Snippets'));
+        this.header.add_child(this._action('Edit', 'Edit snippets', () => {
+            this.close();
+            this.actions.editSnippets();
+        }));
+        if (!items.length)
+            this._empty(all.length ? 'Nothing matches' : 'No snippets yet. Choose Edit to add some.');
+        items.forEach((snippet, i) => {
+            const body = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
+            body.add_child(label(snippet.name, 'hissu-snippet-name'));
+            body.add_child(label(preview(snippet.text), 'hissu-dim', {opacity: 170}));
+            const row = new St.Button({style_class: 'hissu-row hissu-row-main', child: body, x_expand: true,
+                accessible_name: `Paste ${snippet.name}`, track_hover: true});
+            const activate = () => this.actions.copyText(expand(snippet.text));
+            row.connect('clicked', () => this._activate(activate));
+            this.list.add_child(row);
+            this.cells.push({actor: row, activate});
+            if (look.motion === 'lively' && !this.popup.mapped && i < 8) {
+                row.set({opacity: 0, translation_x: 24});
+                row.ease({opacity: 255, translation_x: 0, delay: 60 + i * 35, duration: 260,
+                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            }
+        });
     }
 
     _row(item, history) {
@@ -301,7 +332,7 @@ export class Picker {
             return;
         cell.actor.add_style_pseudo_class('selected');
         if (this.popup.mapped) {
-            const target = this.tab === 'clipboard' ? cell.actor : cell.actor.get_parent();
+            const target = this.tab === 'emoji' || this.tab === 'symbols' ? cell.actor.get_parent() : cell.actor;
             ensureActorVisibleInScrollView(this.scroll, target);
         }
     }
@@ -314,7 +345,7 @@ export class Picker {
     _key(event) {
         const key = event.get_key_symbol();
         const ctrl = event.get_state() & Clutter.ModifierType.CONTROL_MASK;
-        const grid = this.tab !== 'clipboard';
+        const grid = this.tab === 'emoji' || this.tab === 'symbols';
         const step = grid ? COLUMNS : 1;
         const cell = this.cells[this.selected];
         if (key === Clutter.KEY_Down) {

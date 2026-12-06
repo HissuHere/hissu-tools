@@ -7,10 +7,14 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
 import * as Config from '../core/config.js';
+import {PRESET_NAMES, PRESETS, presetOf} from '../core/presets.js';
+import {DEFAULT_NAME, expandFolder} from '../core/screenshots.js';
 import {blocking, normalize, replace} from '../core/clash.js';
 import {GROUPS, MODULES} from '../core/modules.js';
 import * as Shell from './shell.js';
 import {AppearancePage} from './appearance-page.js';
+import * as Backup from './backup.js';
+import {SnippetsPage} from './snippets-page.js';
 import {applyLook, pageHeading, toolIcon} from './look.js';
 import {updatesGroup} from './updates-group.js';
 import {VERSION} from '../core/version.js';
@@ -27,7 +31,7 @@ const shortcutText = accelerator => {
 export const SettingsWindow = GObject.registerClass(
 class HissuSettingsWindow extends Adw.ApplicationWindow {
     _init(application) {
-        super._init({application, title: 'Hissu Tools', default_width: 720, default_height: 720});
+        super._init({application, title: 'Hissu Tools', default_width: 800, default_height: 720});
         this.add_css_class('hissu'); // keeps GTK's own window classes
         this.settings = Config.load();
         this.status = null;
@@ -37,6 +41,8 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         const stack = new Adw.ViewStack();
         stack.add_titled_with_icon(this._toolsPage(), 'tools', 'Tools', 'view-grid-symbolic');
         stack.add_titled_with_icon(this._clipboardPage(), 'clipboard', 'Clipboard', 'edit-paste-symbolic');
+        this.snippetsPage = new SnippetsPage(this);
+        stack.add_titled_with_icon(this.snippetsPage, 'snippets', 'Snippets', 'text-x-generic-symbolic');
         this.appearance = new AppearancePage(this);
         stack.add_titled_with_icon(this.appearance, 'appearance', 'Appearance', 'applications-graphics-symbolic');
         stack.add_titled_with_icon(this._generalPage(), 'general', 'General', 'emblem-system-symbolic');
@@ -65,6 +71,7 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
 
     async refresh() {
         this.settings = Config.load();
+        this.snippetsPage.reload();
         this.status = await Shell.status();
         this._syncing = true;
 
@@ -105,6 +112,12 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         this.tray.active = this.settings.trayIcon;
         this.updates.automatic.active = this.settings.checkUpdates;
         this.position.selected = Math.max(0, POSITIONS.indexOf(this.settings.popupPosition));
+        this._showStyle(presetOf(this.settings.shortcuts));
+        const shots = this.settings.screenshots;
+        this.shotFolder.subtitle = shots.folder || 'The Screenshots folder in Pictures';
+        const focus = this.get_focus();
+        if (!focus?.is_ancestor(this.shotName) && this.shotName.text !== shots.name)
+            this.shotName.text = shots.name;
         this._syncing = false;
     }
 
@@ -239,25 +252,148 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         background.add(this.tray);
 
         this.updates = updatesGroup(this);
+        const keys = new Adw.PreferencesGroup({title: 'Shortcuts',
+            description: 'Mac style uses the Super key where a Mac uses Command.'});
+        this.styleModel = new Gtk.StringList();
+        this.styleRow = new Adw.ComboRow({title: 'Shortcut style', model: this.styleModel});
+        this.styleRow.connect('notify::selected', () => {
+            const name = this._styles?.[this.styleRow.selected];
+            if (this._syncing || !PRESETS[name])
+                return;
+            this.change(s => (s.shortcuts = {...s.shortcuts, ...PRESETS[name]}));
+            this.toast(`${PRESET_NAMES[name]} shortcuts are on`);
+            this._refreshSoon();
+        });
+        keys.add(this.styleRow);
+
+        const shots = new Adw.PreferencesGroup({title: 'Screenshots',
+            description: 'Where snips are saved, and what they are called. The screen recorder is not changed.'});
+        this.shotFolder = new Adw.ActionRow({title: 'Folder', subtitle: ''});
+        const choose = new Gtk.Button({label: 'Choose…', valign: Gtk.Align.CENTER});
+        choose.connect('clicked', () => this._chooseFolder());
+        const reset = new Gtk.Button({icon_name: 'edit-undo-symbolic', valign: Gtk.Align.CENTER,
+            css_classes: ['flat'], tooltip_text: 'Use the default folder'});
+        reset.update_property([Gtk.AccessibleProperty.LABEL], ['Use the default folder']);
+        reset.connect('clicked', () => {
+            this.change(s => (s.screenshots.folder = ''));
+            this.refresh();
+        });
+        this.shotFolder.add_suffix(reset);
+        this.shotFolder.add_suffix(choose);
+        this.shotName = new Adw.EntryRow({title: 'Name ({date} and {time} are filled in)', show_apply_button: true});
+        this.shotName.connect('apply', () => {
+            this.change(s => (s.screenshots.name = this.shotName.text.trim() || DEFAULT_NAME));
+            this.refresh();
+        });
+        shots.add(this.shotFolder);
+        shots.add(this.shotName);
+
+        const backup = new Adw.PreferencesGroup({title: 'Backup',
+            description: 'Settings and snippets, in one file. The clipboard history is not included.'});
+        const exportRow = new Adw.ActionRow({title: 'Export settings…', activatable: true});
+        exportRow.add_suffix(new Gtk.Image({icon_name: 'document-save-symbolic'}));
+        exportRow.connect('activated', () => this._export());
+        const importRow = new Adw.ActionRow({title: 'Import settings…', activatable: true});
+        importRow.add_suffix(new Gtk.Image({icon_name: 'document-open-symbolic'}));
+        importRow.connect('activated', () => this._import());
+        backup.add(exportRow);
+        backup.add(importRow);
 
         const other = new Adw.PreferencesGroup({title: 'Setup'});
         const welcome = new Adw.ActionRow({title: 'Welcome screen', activatable: true});
         welcome.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
         welcome.connect('activated', () => this.showWelcome());
-        const reset = new Adw.ActionRow({title: 'Reset shortcuts', subtitle: 'Back to the Windows style keys',
+        const resetKeys = new Adw.ActionRow({title: 'Reset shortcuts', subtitle: 'Back to the Windows style keys',
             activatable: true});
-        reset.connect('activated', () => {
+        resetKeys.connect('activated', () => {
             this.change(s => (s.shortcuts = Config.defaults().shortcuts));
             this.toast('Shortcuts reset');
             this._refreshSoon();
         });
         other.add(welcome);
-        other.add(reset);
+        other.add(resetKeys);
         page.add(look);
+        page.add(keys);
+        page.add(shots);
         page.add(background);
+        page.add(backup);
         page.add(this.updates.group);
         page.add(other);
         return page;
+    }
+
+    // Windows and Mac are always listed; Custom only appears when the keys are your own.
+    _showStyle(current) {
+        this._styles = [...Object.keys(PRESETS), ...(current === 'custom' ? ['custom'] : [])];
+        this.styleModel.splice(0, this.styleModel.get_n_items(),
+            this._styles.map(n => PRESET_NAMES[n] ?? 'Custom (your own keys)'));
+        this.styleRow.selected = this._styles.indexOf(current);
+    }
+
+    _chooseFolder() {
+        const dialog = new Gtk.FileDialog({title: 'Screenshot folder'});
+        const start = expandFolder(this.settings.screenshots.folder);
+        if (start && GLib.file_test(start, GLib.FileTest.IS_DIR))
+            dialog.initial_folder = Gio.File.new_for_path(start);
+        dialog.select_folder(this, null, (_d, result) => {
+            try {
+                const path = dialog.select_folder_finish(result).get_path();
+                this.change(s => (s.screenshots.folder = path));
+                this.refresh();
+            } catch {
+                // Closed without choosing.
+            }
+        });
+    }
+
+    _export() {
+        const dialog = new Gtk.FileDialog({title: 'Export settings', initial_name: Backup.suggestedName()});
+        dialog.save(this, null, (_d, result) => {
+            try {
+                const file = dialog.save_finish(result);
+                Backup.exportTo(file.get_path());
+                this.toast('Settings exported');
+            } catch (e) {
+                if (!e.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED))
+                    this.toast(`Could not export: ${e.message}`);
+            }
+        });
+    }
+
+    _import() {
+        const dialog = new Gtk.FileDialog({title: 'Import settings'});
+        dialog.open(this, null, (_d, result) => {
+            try {
+                this._confirmImport(Backup.readBackup(dialog.open_finish(result).get_path()));
+            } catch (e) {
+                if (!e.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED))
+                    this.toast(e.message);
+            }
+        });
+    }
+
+    _confirmImport(backup) {
+        const count = backup.snippets.length;
+        const dialog = new Adw.AlertDialog({heading: 'Import these settings?',
+            body: `This replaces your settings and your snippets with the ones in the file (${count} snippet${count === 1 ? '' : 's'}). ` +
+                'Your clipboard history is not touched.'});
+        dialog.add_response('cancel', 'Cancel');
+        dialog.add_response('import', 'Import');
+        dialog.set_response_appearance('import', Adw.ResponseAppearance.SUGGESTED);
+        dialog.connect('response', async (_d, response) => {
+            if (response !== 'import')
+                return;
+            try {
+                Backup.apply(backup);
+                this.toast('Settings imported');
+                await Shell.call('Reload').catch(() => {});
+                this.refresh();
+                this._refreshSoon();
+            } catch (e) {
+                this.toast(`Could not import: ${e.message}`);
+            }
+        });
+        dialog.present(this);
     }
 
     setShortcut(id, accelerator) {
