@@ -225,10 +225,12 @@ if (canvas) {
     const copy = document.createElement("div");
     copy.className = "canvas-copy";
     for (const p of canvas.querySelectorAll("p")) copy.append(p.cloneNode(true));
+    // The copy lives in a smaller panel, so give it the note's own type or the lines drift.
+    const look = getComputedStyle(canvas);
     const scale = Math.min(holder.clientWidth / area.w, holder.clientHeight / area.h, 1);
     const frame = document.createElement("div");
     frame.style.cssText = `position:relative;overflow:hidden;width:${area.w * scale}px;height:${area.h * scale}px`;
-    copy.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;width:${canvas.clientWidth}px;height:${canvas.clientHeight}px;padding:22px;transform:scale(${scale}) translate(${-area.x}px,${-area.y}px)`;
+    copy.style.cssText = `position:absolute;font-family:${look.fontFamily};font-size:${look.fontSize};font-weight:${look.fontWeight};line-height:${look.lineHeight};letter-spacing:${look.letterSpacing};color:${look.color};left:0;top:0;transform-origin:0 0;width:${canvas.clientWidth}px;height:${canvas.clientHeight}px;padding:22px;transform:scale(${scale}) translate(${-area.x}px,${-area.y}px)`;
     frame.append(copy);
     holder.replaceChildren(frame);
   }
