@@ -39,7 +39,7 @@ changes the style. Look at the screenshots after any UI change.
 
 ## Website
 `node site/build.mjs` writes `site/dist` (no dependencies). `node site/serve.mjs` previews
-it on port 5200. Content: `site/data.json` (tool tour, shortcuts, what is ready, FAQ,
+it on port 5200. Content: `site/data.json` (tool tour, shortcuts, what you get, FAQ,
 `released` flag), `docs/*.md` (documentation pages), `CHANGELOG.md`, `docs/plan/privacy.md`.
 Keep what the site says works in step with `docs/plan/features.md`: list nothing unbuilt as
 working. Until `released` is true the site shows the install-from-source commands.

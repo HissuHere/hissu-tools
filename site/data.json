@@ -94,19 +94,23 @@
   "looks": [
     [
       "look-glass",
-      "Glass"
+      "Glass",
+      "See-through and frosted, like the wallpaper behind it"
     ],
     [
       "look-gradient",
-      "Sunset"
+      "Sunset",
+      "A warm coral colour wash"
     ],
     [
       "look-solid",
-      "Forest, solid"
+      "Forest, solid",
+      "Plain and calm, no see-through, with a green accent"
     ],
     [
       "look-grape",
-      "Grape"
+      "Grape",
+      "A purple and pink colour wash"
     ]
   ],
   "shortcuts": [
@@ -153,17 +157,6 @@
     "Keep awake",
     "Top bar icon and signed updates"
   ],
-  "untested": [
-    "Screen recording (opens GNOME's own recorder)"
-  ],
-  "planned": [
-    "Text snippets and GIF",
-    "Copy text from the screen",
-    "Launcher and calculator",
-    "File preview and bulk file tools",
-    "Key remapping and send to phone",
-    "KDE Plasma, Cinnamon and Xfce"
-  ],
   "docs": [
     [
       "install",
@@ -196,8 +189,8 @@
       "GNOME 50 on Wayland, for example Ubuntu 26.04. The installer changes nothing on other systems."
     ],
     [
-      "Is it ready for daily use?",
-      "It is an early version. It passes automatic tests but has had little real-world use, so expect rough edges."
+      "Is it free to use every day?",
+      "Yes. It is free and open source, with no account and no limits."
     ],
     [
       "What does it cost?",

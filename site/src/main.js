@@ -2,8 +2,8 @@ const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const theme = document.getElementById("theme");
-const system = matchMedia("(prefers-color-scheme: dark)");
-const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+// The site opens light, as LocalDrop does. The choice is remembered.
+const isDark = () => root.dataset.theme === "dark";
 const label = () => {
   root.dataset.dark = isDark();
   theme.setAttribute("aria-label", `Switch to ${isDark() ? "light" : "dark"} theme`);
@@ -13,7 +13,6 @@ theme.addEventListener("click", () => {
   try { localStorage.setItem("theme", root.dataset.theme); } catch {}
   label();
 });
-system.addEventListener("change", label);
 label();
 
 // Bar shadow, current section, and the setup line that fills with the scroll.
@@ -47,7 +46,120 @@ const watch = new IntersectionObserver(
   },
   { threshold: 0.2 },
 );
-document.querySelectorAll(".reveal").forEach((el) => watch.observe(el));
+document.querySelectorAll(".reveal, .press, .draw").forEach((el) => watch.observe(el));
+
+// The first tool plays its entrance once when the tour comes on screen.
+const tourBox = document.getElementById("tools");
+if (tourBox) {
+  const first = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    first.disconnect();
+    tourBox.querySelector(".tour:not([hidden])")?.classList.add("shown");
+  }, { threshold: 0.25 });
+  first.observe(tourBox);
+}
+
+// Screenshots tilt a little toward the pointer. Not with reduced motion.
+if (!calm.matches) {
+  for (const fig of document.querySelectorAll(".tour figure, .looks figure")) {
+    fig.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const b = fig.getBoundingClientRect();
+      fig.style.setProperty("--ry", `${(((e.clientX - b.left) / b.width) - 0.5) * 6}deg`);
+      fig.style.setProperty("--rx", `${(0.5 - ((e.clientY - b.top) / b.height)) * 5}deg`);
+    });
+    fig.addEventListener("pointerleave", () => { fig.style.removeProperty("--rx"); fig.style.removeProperty("--ry"); });
+  }
+}
+
+// The sweep: scrolling drags a screenshot selection out across the top of the page, and what it
+// covers turns pine. Only on wide, tall screens with motion allowed; elsewhere the page is plain.
+const sweep = document.querySelector(".sweep");
+if (sweep) {
+  const stage = sweep.querySelector(".sweep-stage");
+  const paper = sweep.querySelector(".sweep-paper");
+  const brand = sweep.querySelector(".sweep-brand");
+  const home = sweep.querySelector(".demo-home");
+  const dock = sweep.querySelector(".demo-dock");
+  const size = sweep.querySelector(".size");
+  const query = matchMedia("(min-width: 900px) and (min-height: 600px)");
+  const AX = 8, AY = 24; // where the selection starts, as a percentage of the stage
+  let frame = 0, target = 0, shown = 0, real = false, watcher;
+
+  const setReal = (covered) => {
+    if (covered === real) return;
+    real = covered;
+    paper.inert = covered;
+    paper.setAttribute("aria-hidden", covered);
+    brand.inert = !covered;
+    brand.setAttribute("aria-hidden", !covered);
+  };
+  const paint = (p) => {
+    const e = p * p * (3 - 2 * p);
+    const k = 1 - e;
+    sweep.style.setProperty("--t", `${(AY * k).toFixed(2)}%`);
+    sweep.style.setProperty("--l", `${(AX * k).toFixed(2)}%`);
+    sweep.style.setProperty("--r", `${((100 - AX) * k).toFixed(2)}%`);
+    sweep.style.setProperty("--b", `${((100 - AY) * k).toFixed(2)}%`);
+    sweep.style.setProperty("--frame", e < 0.03 ? "0" : e > 0.94 ? ((1 - e) / 0.06).toFixed(2) : "1");
+    size.style.display = e < 0.12 ? "none" : "";
+    sweep.style.setProperty("--dim", (0.16 * Math.min(1, e * 4)).toFixed(3));
+    size.textContent = `${Math.round(stage.clientWidth * (1 - ((AX + 100 - AX) * k) / 100))} × ${Math.round(stage.clientHeight * (1 - ((AY + 100 - AY) * k) / 100))}`;
+    setReal(p >= 0.97);
+  };
+  const progress = () => {
+    const run = Math.max(1, sweep.offsetHeight - stage.offsetHeight);
+    const raw = Math.min(1, Math.max(0, -sweep.getBoundingClientRect().top / run));
+    return Math.min(1, Math.max(0, (raw - 0.04) / 0.8));
+  };
+  const step = () => {
+    frame = 0;
+    const gap = target - shown;
+    shown = Math.abs(gap) < 0.0005 ? target : shown + gap * 0.16;
+    paint(shown);
+    if (shown !== target) frame = requestAnimationFrame(step);
+  };
+  const queue = () => {
+    target = progress();
+    if (!frame) frame = requestAnimationFrame(step);
+  };
+  const measure = () => {
+    const slot = dock.firstElementChild;
+    if (slot) sweep.style.setProperty("--demo-h", `${Math.round(slot.getBoundingClientRect().height)}px`);
+  };
+  const on = () => {
+    sweep.classList.add("sweeping");
+    dock.append(home.firstElementChild);
+    watcher = new ResizeObserver(measure);
+    watcher.observe(dock.firstElementChild);
+    measure();
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    target = shown = progress();
+    paint(shown);
+  };
+  const off = () => {
+    removeEventListener("scroll", queue);
+    removeEventListener("resize", queue);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    watcher?.disconnect();
+    home.append(dock.firstElementChild);
+    sweep.classList.remove("sweeping");
+    for (const v of ["--t", "--l", "--r", "--b", "--frame", "--dim", "--demo-h"]) sweep.style.removeProperty(v);
+    setReal(false);
+    paper.removeAttribute("aria-hidden");
+    paper.inert = false;
+  };
+  const decide = () => {
+    const want = query.matches && !calm.matches;
+    if (want && !sweep.classList.contains("sweeping")) on();
+    else if (!want && sweep.classList.contains("sweeping")) off();
+  };
+  query.addEventListener("change", decide);
+  calm.addEventListener("change", decide);
+  decide();
+}
 
 // Tabs. Without JavaScript every panel shows.
 for (const list of document.querySelectorAll('[role="tablist"]')) {
@@ -66,7 +178,7 @@ for (const list of document.querySelectorAll('[role="tablist"]')) {
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => pick(i, true));
     t.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (!step) return;
       e.preventDefault();
       pick((i + step + tabs.length) % tabs.length, true, true);
@@ -79,11 +191,11 @@ for (const button of document.querySelectorAll(".copy-button")) {
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(button.previousElementSibling.textContent);
-      button.textContent = "Copied";
+      button.querySelector(".label").textContent = "Copied";
     } catch {
-      button.textContent = "Select and copy";
+      button.querySelector(".label").textContent = "Select and copy";
     }
-    setTimeout(() => (button.textContent = "Copy"), 2000);
+    setTimeout(() => (button.querySelector(".label").textContent = "Copy"), 2000);
   });
 }
 
@@ -111,6 +223,7 @@ if (canvas) {
   // A scaled window onto the note, showing only the snipped area.
   function picture(area, holder) {
     const copy = document.createElement("div");
+    copy.className = "canvas-copy";
     for (const p of canvas.querySelectorAll("p")) copy.append(p.cloneNode(true));
     const scale = Math.min(holder.clientWidth / area.w, holder.clientHeight / area.h, 1);
     const frame = document.createElement("div");
@@ -169,7 +282,22 @@ if (canvas) {
     trim();
     picture(area, view);
     said.textContent = "Snip added to the clipboard.";
+    shutter();
     fly(area, view);
+  }
+
+  // The screen flashes and says it copied, as the real snip tool does.
+  const flash = document.getElementById("flash");
+  const toast = document.getElementById("toast");
+  let toastTimer;
+  function shutter() {
+    if (calm.matches) return;
+    flash.classList.remove("go");
+    flash.getBoundingClientRect();
+    flash.classList.add("go");
+    toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("on"), 1800);
   }
 
   function fly(area, target) {
@@ -192,6 +320,7 @@ if (canvas) {
     const b = canvas.getBoundingClientRect();
     return { x: Math.min(Math.max(e.clientX - b.left, 0), b.width), y: Math.min(Math.max(e.clientY - b.top, 0), b.height) };
   };
+  const chip = document.getElementById("chip");
   const stop = () => { start = null; rect = null; box.hidden = true; };
 
   canvas.addEventListener("pointerdown", (e) => {
@@ -204,6 +333,7 @@ if (canvas) {
     const p = point(e);
     rect = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) };
     box.hidden = false;
+    chip.textContent = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
     Object.assign(box.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
   });
   canvas.addEventListener("pointerup", () => {
@@ -224,4 +354,122 @@ if (canvas) {
   });
 
   document.querySelector(".demo-slot").classList.add("ready");
+
+  // The story. When the demo comes on screen a pointer takes a snip, opens the clipboard with its
+  // keys, pins the snip and pastes it. Any touch of the demo ends it. With reduced motion the
+  // finished state simply appears. Only built tools are shown.
+  const slot = document.querySelector(".demo-slot");
+  const ghost = document.getElementById("ghost");
+  const keys = document.getElementById("keys");
+  const hint = document.getElementById("hint");
+  const board = document.getElementById("board");
+  const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+  let run = 0;
+  let told = false;
+
+  const finish = () => { hint.textContent = "Now you try: drag over the note"; };
+  const around = (el) => {
+    const b = el.getBoundingClientRect();
+    const s = slot.getBoundingClientRect();
+    return [b.left - s.left + b.width / 2 - 4, b.top - s.top + b.height / 2 - 3];
+  };
+  const showKeys = (names) => { keys.innerHTML = names.map((k) => `<kbd>${k}</kbd>`).join(""); keys.classList.remove("down"); keys.classList.add("on"); };
+
+  function tidy() {
+    ghost.classList.remove("on", "click");
+    keys.classList.remove("on", "down");
+    toast.classList.remove("on");
+    if (rect === null && !start) box.hidden = true;
+    box.classList.remove("grow");
+  }
+  function cancel() { run++; tidy(); finish(); }
+
+  async function story() {
+    const mine = ++run;
+    const wait = async (ms) => { await sleep(ms); if (mine !== run) throw new Error("stopped"); };
+    const line = canvas.querySelectorAll("p")[2];
+    const text = document.createRange();
+    text.selectNodeContents(line);
+    const area = { x: line.offsetLeft - 8, y: line.offsetTop - 5, w: text.getBoundingClientRect().width + 16, h: line.offsetHeight + 10 };
+    const move = async ([x, y], ms) => { ghost.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.2,1), opacity .3s`; ghost.style.transform = `translate(${x}px,${y}px)`; await wait(ms + 60); };
+    const click = async () => { ghost.classList.add("click"); await wait(130); ghost.classList.remove("click"); await wait(90); };
+    try {
+      const s = slot.getBoundingClientRect();
+      const c = canvas.getBoundingClientRect();
+      ghost.style.transition = "none";
+      ghost.style.transform = `translate(${c.left - s.left + c.width * 0.8}px,${c.top - s.top + c.height * 0.9}px)`;
+      ghost.getBoundingClientRect();
+      ghost.classList.add("on");
+      hint.textContent = "Watch what happens";
+      await wait(500);
+      showKeys(["Super", "Shift", "S"]);
+      await wait(350);
+      keys.classList.add("down");
+      await wait(350);
+      keys.classList.remove("on");
+      await move([c.left - s.left + area.x + 2, c.top - s.top + area.y + 2], 800);
+      // Drag out the selection.
+      ghost.classList.add("click");
+      Object.assign(box.style, { left: `${area.x}px`, top: `${area.y}px`, width: "0px", height: "0px" });
+      chip.textContent = "0 × 0";
+      box.hidden = false;
+      await wait(120);
+      box.classList.add("grow");
+      Object.assign(box.style, { width: `${area.w}px`, height: `${area.h}px` });
+      const ticker = setInterval(() => { const r = box.getBoundingClientRect(); chip.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`; }, 40);
+      await move([c.left - s.left + area.x + area.w - 2, c.top - s.top + area.y + area.h - 2], 650);
+      clearInterval(ticker);
+      chip.textContent = `${Math.round(area.w)} × ${Math.round(area.h)}`;
+      await wait(250);
+      ghost.classList.remove("click");
+      box.hidden = true;
+      box.classList.remove("grow");
+      add(area);
+      await wait(1500);
+      // Open the clipboard with its keys, pin the snip, paste it.
+      showKeys(["Super", "V"]);
+      await wait(350);
+      keys.classList.add("down");
+      board.classList.remove("wake");
+      board.getBoundingClientRect();
+      board.classList.add("wake");
+      await wait(500);
+      keys.classList.remove("on");
+      const item = clips.querySelector("li.new");
+      const [pin, paste] = item.querySelectorAll("button");
+      await move(around(pin), 750);
+      await click();
+      pin.click();
+      await wait(450);
+      await move(around(paste), 550);
+      await click();
+      paste.click();
+      await wait(900);
+      ghost.classList.remove("on");
+      finish();
+    } catch {
+      /* stopped by the visitor */
+    }
+  }
+
+  function instant() {
+    const line = canvas.querySelectorAll("p")[2];
+    const text = document.createRange();
+    text.selectNodeContents(line);
+    add({ x: line.offsetLeft - 8, y: line.offsetTop - 5, w: text.getBoundingClientRect().width + 16, h: line.offsetHeight + 10 });
+    const [pin, paste] = clips.querySelector("li.new").querySelectorAll("button");
+    pin.click();
+    paste.click();
+    finish();
+  }
+
+  slot.addEventListener("pointerdown", () => told && run && cancel(), true);
+  slot.addEventListener("keydown", () => told && run && cancel(), true);
+  new IntersectionObserver(([e], me) => {
+    if (!e.isIntersecting || told) return;
+    told = true;
+    me.disconnect();
+    if (calm.matches) instant();
+    else timer = setTimeout(story, 700);
+  }, { threshold: 0.6 }).observe(slot);
 }
