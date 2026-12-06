@@ -1,0 +1,8 @@
+{
+  "uuid": "hissu-tools@hissu.me",
+  "name": "Hissu Tools",
+  "description": "Clipboard history, snipping, emoji, snap layouts and more.",
+  "shell-version": ["50"],
+  "url": "https://github.com/HissuHere/hissu-tools",
+  "version": 1
+}

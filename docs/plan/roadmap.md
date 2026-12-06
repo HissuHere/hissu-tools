@@ -1,6 +1,9 @@
 # Roadmap
 
-One public release, **1.0, with everything**. The stages below are private.
+The goal is **1.0 with everything**. Earlier versions are early previews.
+
+**Now (December 2026):** stage 1 is done on GNOME. Most of stage 2 and parts of stages 3 to 6
+exist, including install and online updates. None of it has had long daily use yet.
 
 | Stage | Work | Done when |
 | --- | --- | --- |

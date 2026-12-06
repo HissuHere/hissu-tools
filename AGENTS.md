@@ -1,28 +1,36 @@
 # Working on Hissu Tools
 
-Linux desktop tools, one app, many modules. Status: planning. Read `docs/HANDOFF.md` first.
+Linux desktop tools, one app, many modules. Status: early development, GNOME 50 only. Read `docs/development.md` first.
 Plan lives in `docs/plan/`.
 
 ## House rules
 - Commit straight to `main`; commit and push only when asked. No `Co-Authored-By` trailer.
-- Ask before installing software. On the Windows PC, big installs go under `G:\dev`, not `C:`.
+- Ask before installing software.
 - Write user-facing text plainly: short sentences, no jargon.
 - No unrequested extras. Check every UI change visually.
 - Never commit secrets or signing keys.
 
-## Map (folders are created as they are built)
+## Map
 | Area | Where |
 | --- | --- |
-| Shared core (settings, history, modules) | `core/` |
+| Shared core (settings, history, modules, looks, icons) | `core/` |
+| Tests | `tests/` |
 | Settings app and welcome screen | `app/` |
-| Desktop adapters (GNOME extension, KDE, ...) | `adapters/` |
+| Desktop adapters (GNOME extension; KDE later) | `adapters/` |
 | Website | `site/` |
-| Packages, installer, release workflow | `packaging/` |
+| Installer, uninstaller, release scripts | `packaging/` |
 | Logo and colours | `brand/` |
 
 ## Checking work
-Build and test on Linux: the owner's Ubuntu laptop, or CI. The Windows PC can only run the
-website. Say plainly what was not tested.
+Build and test on Linux (GNOME 50). Say plainly what was not tested.
+
+`tests/run.sh` installs into a temporary folder and drives a headless GNOME Shell
+(`tests/run.sh unit` for unit and update tests). `KEEP=dir` saves screenshots; `SCHEME=prefer-dark`
+changes the style. Look at the screenshots after any UI change.
+
+- The code is plain GJS. GNOME Shell has no `URL` object.
+- In tests, create the virtual keyboard and pointer before apps start.
+- Do not set `css_classes` on a window; it removes GTK's own.
 
 ## Rules that must hold
 - A module that crashes is switched off; the rest keep working.

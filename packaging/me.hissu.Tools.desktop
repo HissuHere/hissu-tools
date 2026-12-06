@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hissu Tools
+Comment=Clipboard history, snipping, emoji and window tools
+Exec=gjs -m "@APPDIR@/app/main.js"
+Icon=me.hissu.Tools
+Terminal=false
+Categories=Utility;GTK;
+Keywords=clipboard;screenshot;emoji;snap;
+StartupNotify=true

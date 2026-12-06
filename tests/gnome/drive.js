@@ -1,0 +1,539 @@
+// End to end: real key presses, a real app window, a real (headless) GNOME Shell.
+import GLib from 'gi://GLib';
+import system from 'system';
+import {addInput, call, click, client, press, screenshot, shell, sleep} from './probe.js';
+
+const work = GLib.getenv('WORK');
+let passed = 0, failed = 0;
+
+const read = path => {
+    try {
+        return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+    } catch {
+        return '';
+    }
+};
+const typed = () => read(`${work}/client.txt`);
+const history = () => JSON.parse(read(`${work}/data/hissu-tools/history/history.json`) || '[]');
+const settings = () => JSON.parse(read(`${work}/config/hissu-tools/settings.json`) || '{}');
+const status = () => JSON.parse(call('me.hissu.Tools.Shell', '/me/hissu/Tools/Shell',
+    'me.hissu.Tools.Shell', 'GetStatus', null)[0]);
+
+function ok(value, what = 'expected true') {
+    if (!value)
+        throw new Error(what);
+}
+const eq = (a, b) => ok(JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} != ${JSON.stringify(b)}`);
+
+async function until(check, what, ms = 5000) {
+    for (let waited = 0; waited < ms; waited += 100) {
+        if (check())
+            return;
+        await sleep(100);
+    }
+    throw new Error(`timed out: ${what}`);
+}
+
+async function test(name, fn) {
+    try {
+        await fn();
+        passed++;
+        print(`  ok ${name}`);
+    } catch (e) {
+        failed++;
+        print(`FAIL ${name}: ${e.message}`);
+        screenshot(`fail-${failed}`);
+        press('Escape');
+        await sleep(300);
+    }
+}
+
+const popupOpen = () => shell('!!(ext._picker?.popup || ext._snap)');
+const rect = () => shell(`const r = global.display.focus_window?.get_frame_rect(); r && [r.x, r.y, r.width, r.height]`);
+const clientFocused = () => shell(`global.display.focus_window?.get_title() ?? null`) === 'Test client';
+
+const title = () => shell('global.display.focus_window?.get_title() ?? ""');
+const startApp = (...args) => GLib.spawn_async(null,
+    ['gjs', '-m', `${work}/data/hissu-tools/app/main.js`, ...args], null, GLib.SpawnFlags.SEARCH_PATH, null);
+
+async function copy(text) {
+    client('copy', text);
+    await until(() => history()[0]?.text === text, `"${text}" in history`);
+}
+async function open(...keys) {
+    press(...keys);
+    await until(popupOpen, `popup after ${keys.join('+')}`);
+    await sleep(300);
+}
+async function close() {
+    press('Escape');
+    await until(() => !popupOpen(), 'popup closed');
+}
+
+await until(() => {
+    try {
+        shell('Main.overview.hide()');
+        return clientFocused();
+    } catch {
+        return false;
+    }
+}, 'test client focused', 30000);
+addInput();
+await sleep(1000);
+
+await test('extension is running with every tool working', () => {
+    const s = status();
+    print(`     status: ${JSON.stringify(s)}`);
+    eq(s.off, []);
+});
+
+await test('welcome screen: offers the desktop keys and takes them over', async () => {
+    eq(status().clashes.sort(), ['clipboard', 'emoji']);
+    startApp();
+    await until(() => title() === 'Hissu Tools', 'window', 15000);
+    await sleep(2500);
+    screenshot('app-welcome');
+    await click(640, 702);
+    await until(() => settings().setupDone === true, 'setup saved');
+    await until(() => status().clashes.length === 0, 'keys taken over', 8000);
+    await sleep(1500);
+    screenshot('app-tools');
+});
+
+await test('settings app: change a shortcut by pressing it', async () => {
+    await click(804, 671); // the Super+Z button
+    await sleep(1500);
+    screenshot('app-shortcut-permission');
+    await click(730, 465); // GNOME asks once: Allow
+    await sleep(800);
+    screenshot('app-shortcut');
+    press('Super_L', 'Control_L', 'g');
+    await until(() => settings().shortcuts.snap === '<Control><Super>g', `got ${settings().shortcuts?.snap}`);
+    await click(804, 671);
+    await sleep(800);
+    press('Super_L', 'z');
+    await until(() => settings().shortcuts.snap === '<Super>z', `got ${settings().shortcuts?.snap}`);
+    ok(!popupOpen(), 'the desktop acted on the keys while capturing');
+});
+
+await test('settings app: other pages', async () => {
+    for (const page of ['clipboard', 'appearance', 'general']) {
+        startApp('--page', page);
+        await sleep(900);
+        screenshot(`app-${page}`);
+    }
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    await sleep(800);
+});
+
+await test('copied text from another app is kept', async () => {
+    await copy('first copy');
+    await copy('second copy');
+    eq(history().map(i => i.text), ['second copy', 'first copy']);
+});
+
+await test('password manager items are skipped', async () => {
+    client('copy-secret', 'hunter2');
+    await sleep(800);
+    ok(!history().some(i => i.text === 'hunter2'), 'secret was stored');
+});
+
+await test('Super+V opens, Esc closes, focus returns', async () => {
+    await open('Super_L', 'v');
+    screenshot('clipboard');
+    await close();
+    await until(clientFocused, 'focus back');
+});
+
+await test('Enter pastes the chosen item into the app', async () => {
+    client('clear');
+    await open('Super_L', 'v');
+    press('Down');
+    press('Return');
+    await until(() => typed() === 'first copy', `pasted, got "${typed()}"`);
+});
+
+await test('search narrows the list', async () => {
+    client('clear');
+    await open('Super_L', 'v');
+    for (const key of ['s', 'e', 'c'])
+        press(key);
+    await sleep(300);
+    press('Return');
+    await until(() => typed() === 'second copy', `pasted, got "${typed()}"`);
+});
+
+await test('pin with Ctrl+P, delete with Delete', async () => {
+    await copy('to delete');
+    await open('Super_L', 'v');
+    press('Delete');
+    await until(() => !history().some(i => i.text === 'to delete'), 'deleted');
+    press('Down');
+    press('Control_L', 'p');
+    await until(() => history().some(i => i.pinned), 'pinned');
+    screenshot('clipboard-pinned');
+    await close();
+});
+
+await test('click outside closes the popup', async () => {
+    await open('Super_L', 'v');
+    await click(5, 600);
+    await until(() => !popupOpen(), 'closed');
+});
+
+await test('mouse: tabs, categories, pin, delete, paste and snap respond to clicks', async () => {
+    const clickOn = async code => {
+        const [x, y] = shell(`const a = ${code}; const [x, y] = a.get_transformed_position();
+            const [w, h] = a.get_transformed_size(); [Math.round(x + w / 2), Math.round(y + h / 2)]`);
+        await click(x, y);
+        await sleep(500);
+    };
+    await copy('mouse row');
+    await open('Super_L', 'v');
+    await clickOn('ext._picker.tabButtons.emoji');
+    eq(shell('ext._picker.tab'), 'emoji');
+    await clickOn('ext._picker.categories.get_children()[2]');
+    eq(shell('ext._picker.category'), 2);
+    await clickOn('ext._picker.tabButtons.symbols');
+    eq(shell('ext._picker.tab'), 'symbols');
+    await clickOn('ext._picker.tabButtons.clipboard');
+    eq(shell('ext._picker.tab'), 'clipboard');
+    // The first unpinned row is the one just copied: [text, pin, delete]
+    const row = 'ext._picker.cells.find(c => c.item.text === "mouse row").actor.get_children()';
+    await clickOn(`${row}[1]`);
+    ok(history().find(i => i.text === 'mouse row').pinned, 'pin click');
+    await clickOn(`${row}[1]`);
+    client('clear');
+    await clickOn(`${row}[0]`);
+    await until(() => typed() === 'mouse row', `click to paste, got "${typed()}"`);
+    await open('Super_L', 'v');
+    await clickOn(`${row}[2]`);
+    ok(!history().some(i => i.text === 'mouse row'), 'delete click');
+    await close();
+    await open('Super_L', 'z');
+    await clickOn('ext._snap.panel.get_children()[1].get_children()[0].get_children()[1]');
+    ok(!popupOpen(), 'snap zone click');
+    shell('global.display.focus_window.unmaximize()');
+    await sleep(500);
+});
+
+await test('top bar icon: menu opens tools and settings, and can be hidden', async () => {
+    const centre = code => shell(`const a = ${code}; const [x, y] = a.get_transformed_position();
+        const [w, h] = a.get_transformed_size(); [Math.round(x + w / 2), Math.round(y + h / 2)]`);
+    const openMenu = async () => {
+        await click(...centre('ext._tray.button'));
+        await sleep(500);
+        ok(shell('ext._tray.button.menu.isOpen'), 'menu did not open');
+    };
+    await openMenu();
+    screenshot('tray');
+    await click(...centre('ext._tray.items.clipboard'));
+    await until(popupOpen, 'clipboard from the menu');
+    await close();
+    await openMenu();
+    await click(...centre('ext._tray.pause'));
+    await until(() => settings().clipboard?.paused === true, 'paused');
+    shell('ext._tray.pause.toggle(); ext._tray.button.menu.close()');
+    await until(() => settings().clipboard.paused === false, 'resumed');
+    await openMenu();
+    await click(...centre('ext._tray.settings'));
+    await until(() => title() === 'Hissu Tools', 'settings window', 15000);
+    shell('global.display.focus_window.delete(global.get_current_time())');
+    await until(clientFocused, 'window closed');
+    ok(shell('!!ext._tray'), 'icon gone after closing the app');
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const set = trayIcon => GLib.file_set_contents(file, JSON.stringify({...settings(), version: 1, trayIcon}));
+    set(false);
+    await until(() => shell('!ext._tray'), 'icon hidden');
+    set(true);
+    await until(() => shell('!!ext._tray'), 'icon back');
+});
+
+await test('pictures are kept and shown', async () => {
+    const source = screenshot('source');
+    client('copy-image', source);
+    await until(() => history().some(i => i.kind === 'image'), 'image in history');
+    await open('Super_L', 'v');
+    screenshot('clipboard-image');
+    await close();
+});
+
+await test('Super+Shift+V pastes plain text', async () => {
+    await copy('plain please');
+    client('clear');
+    await sleep(200);
+    press('Super_L', 'Shift_L', 'v');
+    await until(() => typed() === 'plain please', `pasted, got "${typed()}"`);
+});
+
+await test('Super+period: emoji search and paste', async () => {
+    client('clear');
+    await open('Super_L', 'period');
+    screenshot('emoji');
+    for (const key of ['r', 'o', 'c', 'k', 'e', 't'])
+        press(key);
+    await sleep(500);
+    press('Return');
+    await until(() => typed() === '🚀', `pasted, got "${typed()}"`);
+    await sleep(500);
+    ok(!history().some(i => i.text === '🚀'), 'emoji went into the history');
+});
+
+await test('Ctrl+Tab moves to symbols', async () => {
+    await open('Super_L', 'period');
+    press('Control_L', 'Tab');
+    await sleep(300);
+    screenshot('symbols');
+    await close();
+});
+
+await test('pause stops new items', async () => {
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const change = paused => {
+        const s = {...settings(), version: 1, clipboard: {maxItems: 100, maxDays: 30, paused}};
+        GLib.file_set_contents(file, JSON.stringify(s));
+    };
+    GLib.mkdir_with_parents(`${work}/config/hissu-tools`, 0o700);
+    change(true);
+    await sleep(800);
+    client('copy', 'while paused');
+    await sleep(800);
+    ok(!history().some(i => i.text === 'while paused'), 'stored while paused');
+    change(false);
+    await sleep(800);
+    await copy('after pause');
+});
+
+await test('Clear all in the popup keeps pinned items', async () => {
+    await open('Super_L', 'v');
+    shell(`ext._picker.header.get_children().find(c => c.label === 'Clear all').emit('clicked', 1)`);
+    await until(() => history().every(i => i.pinned), 'only pinned left');
+    eq(history().length, 1);
+    await close();
+});
+
+await test('Super+Z snaps the window to the left half, then maximises', async () => {
+    const area = shell('const a = Main.layoutManager.getWorkAreaForMonitor(0); [a.x, a.y, a.width, a.height]');
+    await open('Super_L', 'z');
+    screenshot('snap');
+    press('Return');
+    await until(() => JSON.stringify(rect()) === JSON.stringify([area[0], area[1], area[2] / 2, area[3]]),
+        `left half, got ${JSON.stringify(rect())} in ${area}`);
+    screenshot('snapped');
+    await open('Super_L', 'z');
+    press('Left');
+    press('Return');
+    await until(() => shell('global.display.focus_window.is_maximized()'), 'maximised');
+});
+
+await test('Super+Ctrl+T keeps on top and undoes it', async () => {
+    press('Super_L', 'Control_L', 't');
+    await until(() => shell('global.display.focus_window.is_above()'), 'above');
+    screenshot('ontop');
+    press('Super_L', 'Control_L', 't');
+    await until(() => !shell('global.display.focus_window.is_above()'), 'not above');
+});
+
+await test('Keep awake holds and releases an inhibitor', async () => {
+    shell('ext._awake.set(true)');
+    await until(() => shell('ext._awake._cookie') === 42, 'cookie');
+    shell('ext._awake.set(false)');
+    eq(shell('ext._awake._cookie'), 0);
+});
+
+await test('Quick Settings shows the Keep Awake switch', async () => {
+    shell('Main.panel.statusArea.quickSettings.menu.open(false)');
+    await sleep(500);
+    screenshot('quick-settings');
+    shell('Main.panel.statusArea.quickSettings.menu.close(false)');
+    await sleep(300);
+});
+
+await test('colour picker copies a colour', async () => {
+    press('Super_L', 'Shift_L', 'c');
+    await sleep(700);
+    await click(640, 500);
+    await until(() => /^#[0-9A-F]{6}$/.test(history()[0]?.text ?? ''), `colour, got ${history()[0]?.text}`);
+});
+
+await test('Super+Shift+S opens the screenshot tool and offers mark up', async () => {
+    press('Super_L', 'Shift_L', 's');
+    await until(() => shell('Main.screenshotUI.visible'), 'screenshot UI');
+    await sleep(500);
+    screenshot('snip-ui');
+    press('Return');
+    await until(() => !shell('Main.screenshotUI.visible'), 'closed');
+    await until(() => shell(`Main.messageTray.getSources().flatMap(s => s.notifications)
+        .some(n => n.title === 'Snip saved')`), 'notification');
+    screenshot('snip-saved');
+});
+
+await test('symbols and emoji pages have headings and icons', async () => {
+    await open('Super_L', 'period');
+    const heading = () => shell('ext._picker.header.get_children()[0].text');
+    eq(heading(), 'Smileys and feelings');
+    press('Control_L', 'Tab');
+    await sleep(400);
+    eq(heading(), 'Punctuation');
+    screenshot('symbols-heading');
+    await close();
+});
+
+await test('appearance: each style loads, and changes apply at once', async () => {
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const theme = () => read(`${work}/data/hissu-tools/theme.css`);
+    for (const [style, mode, colour] of [['gradient', 'dark', 'sunset'], ['solid', 'light', 'forest'],
+        ['glass', 'light', 'grape'], ['glass', 'dark', 'ocean']]) {
+        GLib.file_set_contents(file, JSON.stringify({...settings(), version: 1,
+            appearance: {...settings().appearance, style, mode, theme: colour}}));
+        await sleep(800);
+        ok(theme().includes('hissu-styled'), `no stylesheet for ${style}`);
+        await open('Super_L', 'v');
+        await sleep(600);
+        screenshot(`look-${style}-${mode}`);
+        await close();
+        await open('Super_L', 'z');
+        await sleep(500);
+        screenshot(`snap-${style}-${mode}`);
+        await close();
+    }
+});
+
+await test('edge: odd clipboard content and a missing picture are survived', async () => {
+    await copy('line one\nline two <b>&</b> 🚀 اردو ' + 'long '.repeat(2000));
+    client('copy', '   ');
+    await sleep(600);
+    ok(history()[0].text.startsWith('line one'), 'blank text was kept');
+    client('copy-image', screenshot('gone'));
+    await until(() => history()[0].kind === 'image', 'image');
+    GLib.unlink(history()[0].file);
+    await open('Super_L', 'v');
+    await until(() => history()[0].kind !== 'image', 'missing picture dropped');
+    await close();
+    eq(status().off, []);
+});
+
+await test('edge: window closes while snap is open; tool switched off while popup is open', async () => {
+    await open('Super_L', 'z');
+    shell('ext._snap && global.display.get_tab_list(0, null)[0].emit("unmanaged")');
+    await until(() => !popupOpen(), 'snap closed with its window');
+    await open('Super_L', 'v');
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const set = clipboard => GLib.file_set_contents(file, JSON.stringify({...settings(), version: 1,
+        modules: {...settings().modules, clipboard}}));
+    set(false);
+    await until(() => !popupOpen(), 'popup closed');
+    set(true);
+    await sleep(800);
+});
+
+await test('switching a tool off releases its shortcut', async () => {
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const set = snap => GLib.file_set_contents(file,
+        JSON.stringify({...settings(), version: 1, modules: {snap}}));
+    set(false);
+    await sleep(800);
+    press('Super_L', 'z');
+    await sleep(600);
+    ok(!popupOpen(), 'snap opened while off');
+    set(true);
+    await sleep(800);
+    await open('Super_L', 'z');
+    await close();
+});
+
+await test('a taken shortcut is reported', async () => {
+    const file = `${work}/config/hissu-tools/settings.json`;
+    const set = snap => GLib.file_set_contents(file,
+        JSON.stringify({...settings(), version: 1, shortcuts: {snap}}));
+    set('<Super>v');
+    await sleep(800);
+    eq(status().clashes.includes('snap'), true);
+    set('<Super>z');
+    await sleep(800);
+});
+
+await test('safe mode: a failing tool is switched off, others keep working', async () => {
+    shell(`ext._clipboard.getText = () => { throw new Error('forced failure (expected)'); }`);
+    press('Super_L', 'Shift_L', 'v');
+    await sleep(500);
+    press('Super_L', 'Shift_L', 'v');
+    await until(() => status().off.includes('plaintext'), 'switched off');
+    await open('Super_L', 'v');
+    await close();
+    call('me.hissu.Tools.Shell', '/me/hissu/Tools/Shell', 'me.hissu.Tools.Shell', 'ResetModule',
+        new GLib.Variant('(s)', ['plaintext']));
+    eq(status().off, []);
+});
+
+await test('mark-up editor opens a snip and saves a copy', async () => {
+    const picture = screenshot('to-edit');
+    shell(`ext._offerMarkUp(imports.gi.Gio.File.new_for_path('${picture}'));
+        Main.messageTray.getSources().flatMap(s => s.notifications)
+            .filter(n => n.title === 'Snip saved').at(-1).actions[0].activate()`);
+    await until(() => shell('global.display.focus_window?.get_title()') === 'Mark Up', 'editor', 15000);
+    shell('global.display.focus_window.maximize()');
+    await sleep(1000);
+    const drag = (x1, y1, x2, y2) => shell(`
+        const C = imports.gi.Clutter, t = () => imports.gi.GLib.get_monotonic_time(), m = global.hissuMouse;
+        const GLib = imports.gi.GLib;
+        const steps = [() => m.notify_absolute_motion(t(), ${x1}, ${y1}),
+            () => m.notify_button(t(), 1, C.ButtonState.PRESSED),
+            () => m.notify_absolute_motion(t(), ${(x1 + x2) / 2}, ${(y1 + y2) / 2}),
+            () => m.notify_absolute_motion(t(), ${x2}, ${y2}),
+            () => m.notify_button(t(), 1, C.ButtonState.RELEASED)];
+        steps.forEach((s, i) => GLib.timeout_add(0, 60 * i, () => (s(), false)));`);
+    // A banner would sit on top of the toolbar and take the clicks.
+    shell(`new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}).set_boolean('show-banners', false);
+        Main.messageTray._hideNotification(false)`);
+    await sleep(1500);
+    drag(300, 300, 600, 450);
+    await sleep(900);
+    for (const [tool, at] of [['Blur', [90, 95, 640, 125]], ['Box', [700, 500, 950, 650]]]) {
+        press({Box: '3', Blur: '6'}[tool]);
+        await sleep(300);
+        drag(...at);
+        await sleep(700);
+    }
+    shell('Main.messageTray.getSources().forEach(s => [...s.notifications].forEach(n => n.destroy()))');
+    await sleep(500);
+    screenshot('editor');
+    press('Control_L', 's');
+    await until(() => GLib.file_test(picture.replace('.png', ' (edited).png'), GLib.FileTest.EXISTS), 'saved copy');
+    const before = history().length;
+    press('Control_L', 'c');
+    await until(() => history().length > before && history()[0].kind === 'image', 'edited picture copied');
+    shell('global.display.focus_window.delete(global.get_current_time())');
+});
+
+await test('turning the extension off and on again is clean', async () => {
+    shell(`Main.extensionManager.disableExtension('hissu-tools@hissu.me')`);
+    await sleep(1500);
+    press('Super_L', 'z');
+    await sleep(500);
+    ok(!popupOpen(), 'shortcut still held');
+    shell(`Main.extensionManager.enableExtension('hissu-tools@hissu.me')`);
+    await until(() => {
+        try {
+            return status().off.length === 0;
+        } catch {
+            return false;
+        }
+    }, 'back');
+});
+
+await test('updates: the notice, and the check button on a private repository', async () => {
+    shell(`ext._announceUpdate('9.0.0')`);
+    await until(() => shell(`Main.messageTray.getSources().flatMap(s => s.notifications)
+        .some(n => n.title === 'Hissu Tools 9.0.0 is ready')`), 'notification');
+    ok(status().release.length > 0);
+});
+
+await test('no errors from Hissu Tools in the shell log', () => {
+    const bad = read(`${work}/shell.log`).split('\n').filter(line =>
+        /JS ERROR|CRITICAL/.test(line) && /hissu/i.test(line) && !/expected/.test(line));
+    eq(bad, []);
+});
+
+print(`gnome: ${passed} passed, ${failed} failed`);
+system.exit(failed ? 1 : 0);

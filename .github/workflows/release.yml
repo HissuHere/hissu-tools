@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Install what the build needs
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gjs gnome-shell gir1.2-gtk-4.0 gir1.2-adw-1 \
+            gir1.2-soup-3.0 openssh-client curl python3 ca-certificates git gh
+      - uses: actions/checkout@v4
+      - name: The tag must match the version in the code
+        run: grep -qx "export const VERSION = '${GITHUB_REF_NAME#v}';" core/version.js
+      - run: tests/run.sh unit
+      - name: Build and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > /tmp/signing-key
+          packaging/release.sh /tmp/signing-key "$PWD/dist"
+          rm -f /tmp/signing-key
+          test -s dist/notes.md || { echo "CHANGELOG.md has no section for this version"; exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Hissu Tools ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md \
+            dist/hissu-tools.tar.gz dist/hissu-tools.tar.gz.sig dist/install.sh

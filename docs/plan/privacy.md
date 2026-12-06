@@ -4,6 +4,5 @@
 - Clipboard history stays on this computer, readable only by your user.
 - Items marked sensitive by password managers are skipped. Not every app marks them.
 - History has a length and age limit, a pause switch and "Clear all".
-- Screen text recognition runs locally.
-- The only network use: checking for updates, and sharing you start yourself.
-- Report a problem sends nothing until you read it and press send.
+- The only network use: asking GitHub once a day whether there is a newer version, and downloading it when you press Update. You can switch the daily check off.
+- Planned: screen text recognition runs locally, and sharing happens only when you start it.

@@ -2,50 +2,63 @@
 
 # Hissu Tools
 
-Handy everyday tools for Linux: clipboard history, snipping, window layouts and more.
+Windows-style comforts for Linux: clipboard history, snipping, snap layouts, emoji and more.
 Free and open source.
 
-> **The app is not built yet.** This repository holds the plan, the brand and a website. Nothing can be installed today.
+> **Early version.** Runs on GNOME 50 (Ubuntu 26.04). It is tested automatically but has had
+> little real-world use. Expect rough edges and please report them.
 
-## What it will do
-| Group | Tools |
+![The settings window](docs/images/tools.png)
+
+## Install
+```sh
+git clone https://github.com/HissuHere/hissu-tools.git
+cd hissu-tools
+./packaging/install.sh
+```
+**Log out and back in**, then open **Hissu Tools**. No password needed.
+
+Once the first release is published, one line does it:
+```sh
+curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh
+```
+More, including removal and problems: [Install guide](docs/install.md).
+
+## What works today
+| Tool | Shortcut |
 | --- | --- |
-| Capture | Screenshot and annotate, blur, recording, GIF, copy text from screen, colour picker |
-| Clipboard | History, search, pins, images, plain-text paste, snippets |
-| Windows | Snap layouts, keep on top, remembered positions |
-| Quick access | Launcher, calculator, emoji and symbols |
-| Files | Press Space to preview, bulk rename, resize and convert images |
-| System | Keep awake, key remapping |
-| Sharing | Send to your phone with LocalDrop (optional) |
+| Clipboard history with search, pins and pictures | Super+V |
+| Paste as plain text | Super+Shift+V |
+| Emoji and symbols | Super+. |
+| Snip, then draw, highlight or blur | Super+Shift+S |
+| Colour picker | Super+Shift+C |
+| Snap layouts | Super+Z |
+| Keep a window on top | Super+Ctrl+T |
+| Keep awake, top bar icon, signed updates | none |
 
-Every tool can be switched off. Every shortcut can be changed.
+Screen recording (Super+Shift+R) opens GNOME's recorder and is not yet tested.
 
-## Setup (planned)
-```sh
-curl -fsSL https://tools.hissu.me/install.sh | sh
-```
-Log out and back in once, then follow the welcome screen. A `.deb`, `.rpm` or AppImage
-can be downloaded instead if you prefer not to run a script.
+Every tool can be switched off and every shortcut changed. Choose glass, gradient or solid
+looks, colours, corners and animations.
 
-## Where it will run (planned)
-GNOME, KDE Plasma, Cinnamon and Xfce, on Ubuntu, Fedora, Debian, Arch and relatives.
+![The appearance page](docs/images/appearance.png)
 
-## Website
-```sh
-node site/serve.mjs
-```
-Then open http://localhost:5200. See [the handoff note](docs/HANDOFF.md) for current status.
+## Not built yet
+Text snippets, GIF, copy text from screen, launcher and calculator, file tools, key remapping,
+send to phone, and KDE, Cinnamon and Xfce. See [features](docs/plan/features.md).
 
-## The plan
+## Privacy
+No accounts and no tracking. Clipboard history stays on your computer. The only network use
+is the update check, which you can switch off. [Details](docs/plan/privacy.md).
+
+## Docs
+- [Install, update, remove](docs/install.md)
+- [Using the tools](docs/usage.md)
+- [Updates and releases](docs/updates.md)
+- [Development](docs/development.md)
 - [Roadmap](docs/plan/roadmap.md)
-- [Features](docs/plan/features.md)
-- [Architecture](docs/plan/architecture.md)
-- [Setup and updates](docs/plan/setup-and-updates.md)
-- [Privacy](docs/plan/privacy.md)
-- [Landing page](docs/plan/landing.md)
 
-## Help out
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md).
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Third-party material](NOTICE.md)
 
 ## Licence
 GPL-3.0-or-later. Copyright (c) 2026 Hasnain Amer.

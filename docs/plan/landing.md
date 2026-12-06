@@ -65,4 +65,4 @@ LocalDrop, self-hosted. Light and dark.
 - Privacy and Terms pages; Privacy stays in step with `privacy.md`
 
 ## Still to do
-Feature clips, version and downloads from GitHub releases, `install.sh`.
+Feature clips, and version and downloads from GitHub releases.

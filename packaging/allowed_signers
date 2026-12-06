@@ -1,0 +1,2 @@
+# Public keys that may sign releases. packaging/make-key.sh adds yours here.
+# Until a line is added, installed copies refuse to update.

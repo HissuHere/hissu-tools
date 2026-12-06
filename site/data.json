@@ -2,7 +2,7 @@
   "released": false,
   "url": "https://tools.hissu.me",
   "repo": "https://github.com/HissuHere/hissu-tools",
-  "install": "curl -fsSL https://tools.hissu.me/install.sh | sh",
+  "install": "curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh",
   "desktops": [
     "GNOME",
     "KDE Plasma",
@@ -109,7 +109,7 @@
   "faq": [
     [
       "Can I install it now?",
-      "No. Hissu Tools is being planned and nothing can be installed yet."
+      "There is no release yet. An early version for GNOME 50 can be installed from the source code on GitHub."
     ],
     [
       "What will it cost?",

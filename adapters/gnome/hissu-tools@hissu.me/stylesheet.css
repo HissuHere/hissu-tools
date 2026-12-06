@@ -1,0 +1,42 @@
+.hissu-panel { padding: 12px; spacing: 8px; }
+.hissu-picker { width: 380px; height: 500px; }
+.hissu-tabs { spacing: 4px; }
+.hissu-tab { padding: 7px 8px 3px 8px; border-radius: 10px; }
+.hissu-category:checked { background-color: st-transparentize(-st-accent-color, 0.65); }
+.hissu-indicator { width: 20px; height: 3px; border-radius: 2px; margin-top: 4px; }
+.hissu-tab:checked .hissu-indicator { background-color: -st-accent-color; }
+.hissu-header { spacing: 2px; padding: 2px 2px 0 4px; }
+.hissu-heading { font-weight: bold; font-size: 1.1em; }
+.hissu-section { font-weight: bold; font-size: 0.85em; padding: 4px 4px 6px 4px; }
+.hissu-title { font-weight: bold; font-size: 1.1em; padding: 0 2px; }
+.hissu-search { padding: 8px 12px; }
+.hissu-categories { spacing: 2px; }
+.hissu-category { padding: 7px 0; border-radius: 8px; }
+.hissu-row { border-radius: 12px; padding: 2px 6px 2px 2px; spacing: 2px; margin-bottom: 4px; background-color: rgba(128, 128, 128, 0.12); }
+.hissu-row:hover { background-color: rgba(128, 128, 128, 0.22); }
+.hissu-row:selected { background-color: st-transparentize(-st-accent-color, 0.65); }
+.hissu-row-main { padding: 6px 8px; border-radius: 10px; }
+.hissu-text { width: 260px; }
+.hissu-thumb { width: 260px; height: 80px; background-size: contain; }
+.hissu-dim { font-size: 0.8em; }
+.hissu-small { padding: 6px; }
+.hissu-pinned { color: -st-accent-color; }
+.hissu-footer { spacing: 4px; }
+.hissu-text-button { padding: 4px 10px; border-radius: 8px; }
+.hissu-empty { padding: 48px 12px; }
+.hissu-char { width: 44px; height: 44px; font-size: 22px; border-radius: 8px; }
+.hissu-char.symbols { font-size: 18px; }
+.hissu-char:hover { background-color: rgba(128, 128, 128, 0.22); }
+.hissu-char:selected { background-color: st-transparentize(-st-accent-color, 0.65); }
+.hissu-snap { spacing: 12px; }
+.hissu-layouts { spacing: 12px; }
+.hissu-zone { background-color: rgba(128, 128, 128, 0.35); border-radius: 5px; }
+.hissu-zone:hover, .hissu-zone:selected, .hissu-zone:focus { background-color: -st-accent-color; }
+.hissu-tab-content { spacing: 7px; }
+.hissu-row, .hissu-tab, .hissu-category, .hissu-char, .hissu-zone, .hissu-text-button { transition-duration: 150ms; }
+.hissu-picker.compact { width: 340px; height: 420px; padding: 8px; spacing: 6px; }
+.hissu-picker.compact .hissu-row { padding-top: 0; padding-bottom: 0; margin-bottom: 2px; }
+.hissu-picker.compact .hissu-row-main { padding: 4px 8px; }
+.hissu-picker.compact .hissu-text { width: 220px; }
+.hissu-picker.compact .hissu-thumb { width: 220px; height: 56px; }
+.hissu-picker.compact .hissu-char { width: 39px; height: 39px; font-size: 19px; }

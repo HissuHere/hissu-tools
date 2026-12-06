@@ -1,6 +1,9 @@
 # Contributing
 
-Hissu Tools is in planning, so the most useful help now is feedback on `docs/plan/`.
+Hissu Tools is in early development. Feedback and testing on GNOME help most.
+Start with [docs/development.md](docs/development.md).
+
+- Run `tests/run.sh` before sending a change.
 
 - Open an issue before large changes.
 - One change per pull request, in plain language.

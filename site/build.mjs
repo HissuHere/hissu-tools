@@ -94,12 +94,12 @@ rmSync(here("dist"), { recursive: true, force: true });
 mkdirSync(here("dist"));
 cpSync(here("public"), here("dist"), { recursive: true });
 for (const f of ["style.css", "main.js"]) cpSync(here(`src/${f}`), here(`dist/${f}`));
-for (const f of ["logo.svg", "favicon.svg"]) cpSync(here(`../brand/${f}`), here(`dist/${f}`));
+cpSync(here("../brand/logo.svg"), here("dist/logo.svg"));
 
 const get = data.released
   ? `<div class="command"><code id="cmd">${esc(data.install)}</code><button type="button" class="button small" id="copy">Copy</button></div>`
   : `<div class="actions"><a class="button" href="${data.repo}">Follow on GitHub</a><a class="button quiet" href="#tools">See the tools</a></div>
-     <p class="fine">Free and open source. Still being planned, so there is nothing to install yet</p>`;
+     <p class="fine">Free and open source. An early version is in the works; the first release is not out yet</p>`;
 
 const row = (a, b, i) => `<li class="row">${icon(i)}<span>${a}</span><small>${b}</small></li>`;
 const pictures = {
@@ -139,14 +139,14 @@ const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).re
 page({
   file: "index.html",
   title: "Hissu Tools: clipboard, snipping and window tools for Linux",
-  description: "Clipboard history, snipping, window layouts and more for Linux. Free and open source. In planning.",
+  description: "Clipboard history, snipping, window layouts and more for Linux. Free and open source. Early version.",
   head:
     jsonld({ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Hissu Tools", operatingSystem: "Linux", applicationCategory: "UtilitiesApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }) +
     jsonld({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: data.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }),
   body: `
 <section class="hero wrap">
   <div class="pitch">
-    <a class="news" href="changelog.html"><span class="news-tag">In planning</span><span>What&rsquo;s new</span></a>
+    <a class="news" href="changelog.html"><span class="news-tag">Early version</span><span>What&rsquo;s new</span></a>
     <h1>Clipboard, snipping and window tools for Linux</h1>
     <p class="lead">Hissu Tools puts the small things you reach for every day into one app. Switch on what you want and set your own shortcuts.</p>
     ${get}
@@ -246,7 +246,7 @@ ${data.features.map((f, i) => `<section class="wrap section feature${i % 2 ? " f
 const doc = (file, title, body) => page({ file, title: `${title}: Hissu Tools`, description: `${title} for Hissu Tools.`, body: `<article class="wrap doc"><h1>${title}</h1>${body}</article>` });
 doc("changelog.html", "Changelog", changelog());
 const privacy = read("../docs/plan/privacy.md").split(/\r?\n/).filter((l) => l.startsWith("- ")).map((l) => `<li>${inline(l.slice(2))}</li>`).join("");
-doc("privacy.html", "Privacy", `<p>This is how the app is planned to treat your data.</p><ul>${privacy}</ul>
+doc("privacy.html", "Privacy", `<p>This is how the app treats your data. Some features listed are still planned.</p><ul>${privacy}</ul>
 <h2>This website</h2><p>No cookies and no analytics are added by the site itself. Your theme choice is saved in your browser. The snip demo runs in your browser and uploads nothing. Whoever hosts the site may keep ordinary server logs.</p>`);
 doc("terms.html", "Terms", `<p>Hissu Tools is free software under the GNU General Public License, version 3 or later. It comes with no warranty, as the licence describes.</p>
 <p>There is no released version yet. Plans on this site can change.</p>
@@ -254,5 +254,5 @@ doc("terms.html", "Terms", `<p>Hissu Tools is free software under the GNU Genera
 
 out("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${data.url}/sitemap.xml\n`);
 out("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/changelog", "/privacy", "/terms"].map((p) => `<url><loc>${data.url}${p}</loc></url>`).join("")}</urlset>\n`);
-out("llms.txt", `# Hissu Tools\n\nClipboard, snipping and window tools for Linux. Free and open source (GPL-3.0). In planning: nothing can be installed yet.\n\n${data.features.map((f) => `- ${f.title}: ${f.list.join(", ")}`).concat(data.more.map(([, n, t]) => `- ${n}: ${t}`)).join("\n")}\n`);
+out("llms.txt", `# Hissu Tools\n\nClipboard, snipping and window tools for Linux. Free and open source (GPL-3.0). Early development: no release yet.\n\n${data.features.map((f) => `- ${f.title}: ${f.list.join(", ")}`).concat(data.more.map(([, n, t]) => `- ${n}: ${t}`)).join("\n")}\n`);
 console.log("Built site/dist");

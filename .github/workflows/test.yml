@@ -1,0 +1,20 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Install what the tests need
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gjs gnome-shell gir1.2-gtk-4.0 gir1.2-adw-1 \
+            gir1.2-soup-3.0 openssh-client curl python3 ca-certificates git
+      - uses: actions/checkout@v4
+      - run: tests/run.sh unit
+      - run: apt-get install -y nodejs && node site/build.mjs
