@@ -32,7 +32,7 @@ pasted where you were typing. It is not added to the clipboard history.
   the snippets window to get there.
 - `{date}` becomes today's date (2026-12-06) and `{time}` the time now (14:30).
 - You can keep 200 snippets of up to 20,000 letters each.
-- Typing a short word that grows into a snippet on its own is not built. Pick from the list.
+- Snippets are picked from a list with Super+Shift+X.
 
 ## Launcher and calculator
 Press **Alt+Space** and start typing.

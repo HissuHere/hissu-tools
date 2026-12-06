@@ -365,8 +365,8 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; 
 
 /* The tool tabs span the full width, each tab taking an equal share */
 .tabs { display: flex; width: 100%; }
-.tabs button { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 10px; }
-@media (max-width: 600px) { .tabs button { flex: 1 1 40%; } }
+.tabs button { flex: 1 1 112px; justify-content: center; padding-inline: 10px; white-space: nowrap; }
+
 
 /* One footer on every page, always at the bottom */
 body { display: flex; flex-direction: column; min-height: 100svh; }
@@ -411,3 +411,11 @@ main { flex: 1 0 auto; }
 .foot-links a { display: inline-flex; align-items: center; gap: 7px; }
 .foot-links .icon { width: 16px; height: 16px; color: var(--ink-3); transition: color .15s; }
 .foot-links a:hover .icon { color: var(--accent-ink); }
+
+/* "Install from the source code" folds away under the main command */
+.more { margin-top: 18px; }
+.more summary { display: inline-flex; align-items: center; gap: 8px; padding: 6px 2px; color: var(--ink-2); font-size: .93rem; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary:hover { color: var(--ink); }
+.more[open] summary { margin-bottom: 10px; }
+.more .command { margin-top: 0; }

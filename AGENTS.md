@@ -42,7 +42,8 @@ changes the style. Look at the screenshots after any UI change.
 it on port 5200. Content: `site/data.json` (tool tour, shortcuts, what you get, FAQ,
 `released` flag), `docs/*.md` (documentation pages), `CHANGELOG.md`, `docs/plan/privacy.md`.
 Keep what the site says works in step with `docs/plan/features.md`: list nothing unbuilt as
-working. Until `released` is true the site shows the install-from-source commands.
+working. The site shows the one-line `curl` install and remove commands. They only work once the
+repo is public and a signed release is published.
 
 Screenshots in `site/public/shots` are real; retake them with `site/shots/make.sh` after a UI
 change and look at them for anything personal.

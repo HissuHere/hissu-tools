@@ -24,8 +24,8 @@ Everything else stays quiet. Only built tools are shown working.
 6. Shortcuts, documentation cards, what you get
 7. Privacy, questions, closing call, footer
 
-Documentation pages are built from `docs/*.md`. The install command changes from "from
-source" to the one-line installer once `released` is true.
+Documentation pages are built from `docs/*.md`. The site shows the one-line installer and
+remover; "from source" sits in a fold-out under it.
 
 ## Content
 - Only real screenshots, light and dark (`site/shots/make.sh`).

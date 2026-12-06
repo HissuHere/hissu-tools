@@ -5,26 +5,27 @@
 Windows-style comforts for Linux: clipboard history, snipping, snap layouts, emoji and more.
 Free and open source.
 
-> **Early version.** Runs on GNOME 50 (Ubuntu 26.04). It is tested automatically but has had
-> little real-world use. Expect rough edges and please report them.
+> Runs on GNOME 50 (Ubuntu 26.04). Please report anything that looks wrong.
 
 ![The settings window](docs/images/tools.png)
 
 ## Install
+One line, no password:
+```sh
+curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh
+```
+**Log out and back in**, then open **Hissu Tools**.
+
+From the source code instead:
 ```sh
 git clone https://github.com/HissuHere/hissu-tools.git
 cd hissu-tools
 ./packaging/install.sh
 ```
-**Log out and back in**, then open **Hissu Tools**. No password needed.
+Remove it with `curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh -s -- uninstall`.
+More, including updates and problems: [Install guide](docs/install.md).
 
-Once the first release is published, one line does it:
-```sh
-curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh
-```
-More, including removal and problems: [Install guide](docs/install.md).
-
-## What works today
+## What you get
 | Tool | Shortcut |
 | --- | --- |
 | Clipboard history with search, pins and pictures | Super+V |
@@ -39,7 +40,7 @@ More, including removal and problems: [Install guide](docs/install.md).
 | Remember window positions (off until you switch it on) | none |
 | Keep awake, top bar icon, signed updates | none |
 
-Screen recording (Super+Shift+R) opens GNOME's recorder and is not yet tested.
+Screen recording (Super+Shift+R) opens GNOME's recorder.
 
 Every tool can be switched off and every shortcut changed. Choose glass, gradient or solid
 looks, colours, corners and animations. Pick Windows or Mac style shortcuts, set where
@@ -47,7 +48,7 @@ snips are saved, and export or import your settings.
 
 ![The appearance page](docs/images/appearance.png)
 
-## Not built yet
+## Roadmap
 GIF, copy text from screen, file preview and bulk file tools, key remapping, send to phone,
 add-ons, and KDE, Cinnamon and Xfce. See [features](docs/plan/features.md).
 

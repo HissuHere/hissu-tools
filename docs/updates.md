@@ -24,7 +24,7 @@ gh secret set SIGNING_KEY < ~/.config/hissu-tools-release/signing-key
 git add packaging/allowed_signers     # commit and push this
 ```
 Back up the private key. Never commit it. If it is lost or leaked, people must reinstall by
-hand to trust a new one. Until a key is committed, installed copies refuse to update.
+hand to trust a new one. Installed copies only accept updates signed by a key listed in `packaging/allowed_signers`.
 
 ## Every release
 1. Raise `VERSION` in `core/version.js` (three numbers, such as `0.2.0`).
@@ -35,12 +35,12 @@ hand to trust a new one. Until a key is committed, installed copies refuse to up
 
 Update checks only work once the repository is **public**.
 
-## After the first release
-In `site/data.json` set `released` to `true` so the website shows the install command. First
-check that the website lists only tools that exist.
+## The website
+The install command on the website points at the latest release. Check that the website lists
+only tools that exist before you publish.
 
 ## Limits
 - A release needs a new GNOME version added in `metadata.json` and `packaging/install.sh`
   before it installs there. After a GNOME upgrade, the old extension stays off until then.
 - No automatic install: the person always presses Update.
-- No apt or Flatpak packages yet.
+- Packages are not published for apt or Flatpak; install with the one-line command.

@@ -4,6 +4,13 @@ set -eu
 
 # Everything is inside main, so a half-downloaded script does nothing.
 main() {
+    # "sh -s -- uninstall" removes it; add --purge to delete settings and history too.
+    if [ "${1:-}" = uninstall ]; then
+        script="${XDG_DATA_HOME:-${HOME:?}/.local/share}/hissu-tools/packaging/uninstall.sh"
+        [ -f "$script" ] || { echo "Hissu Tools is not installed here. Nothing was changed." >&2; exit 1; }
+        shift
+        exec sh "$script" "$@"
+    fi
     base="${HISSU_DOWNLOAD:-https://github.com/@REPO@/releases/latest/download}"
     for tool in curl tar ssh-keygen; do
         command -v "$tool" >/dev/null || { echo "$tool is needed. Nothing was installed." >&2; exit 1; }
@@ -21,4 +28,4 @@ main() {
     sh "$work/hissu-tools/packaging/install.sh"
 }
 
-main
+main "$@"

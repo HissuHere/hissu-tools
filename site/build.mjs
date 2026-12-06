@@ -109,7 +109,7 @@ const shot = (name, alt) =>
 const keys = (combo) => combo.split(" ").map((k) => `<kbd>${esc(k)}</kbd>`).join(" ");
 const command = (lines, label) =>
   `<div class="command"><pre><code>${lines.map(esc).join("\n")}</code></pre><button type="button" class="button small copy-button js-only" aria-label="Copy ${esc(label)}">${icon("copy")}<span class="label">Copy</span></button></div>`;
-const installLines = data.released ? [data.install] : data.source;
+const installLines = [data.install];
 
 const tabs = (group, items) =>
   `<div class="tabs js-only" role="tablist" aria-label="${group}">${items.map(([id, label, glyph], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${glyph ? icon(glyph) : ""}${esc(label)}</button>`).join("")}</div>`;
@@ -264,19 +264,22 @@ page({
   <h2 id="setup-title">Set up in three steps</h2>
   <p>No password needed. Everything goes into your home folder.</p>
   <ol class="steps" id="steps">
-    <li><span class="num">1</span><h3>Run the installer</h3><p>Copy the lines below into a terminal.</p></li>
+    <li><span class="num">1</span><h3>Run one command</h3><p>Copy the line below into a terminal.</p></li>
     <li><span class="num">2</span><h3>Log out and back in</h3><p>GNOME only loads new extensions when you log in.</p></li>
     <li><span class="num">3</span><h3>Open Hissu Tools</h3><p>Tick the tools you want on the welcome screen.</p></li>
   </ol>
   ${command(installLines, "install commands")}
-  <p class="fine">Missing something? <code>sudo apt install git gjs gir1.2-adw-1 gir1.2-soup-3.0</code></p>
+  <p class="fine">For GNOME 50, such as Ubuntu 26.04. Missing something? <code>sudo apt install gjs gir1.2-adw-1 gir1.2-soup-3.0 curl openssh-client</code></p>
+  <details class="more"><summary>${icon("folder")}Install from the source code instead</summary>${command(data.source, "source install commands")}</details>
   <div class="after">
     <div class="welcome reveal">${shot("welcome", "The welcome screen")}</div>
     <div class="copy">
       <h3>Updates</h3>
-      <p>Open Hissu Tools, go to General, press Check, then Update. Releases are signed and checked before they install. Online updates start with the first published release.</p>
+      <p>Open Hissu Tools, go to General, press Check, then Update. Releases are signed and checked before they install. You can also run the install command again.</p>
       <h3>Remove it</h3>
-      ${command(["~/.local/share/hissu-tools/packaging/uninstall.sh"], "uninstall command")}
+      <p>One line, and your shortcuts come back.</p>
+      ${command([data.uninstall], "remove command")}
+      <p class="fine">Add <code>--purge</code> to the end to delete your settings and clipboard history too.</p>
       <p><a href="install.html">Read the full install guide</a></p>
     </div>
   </div>

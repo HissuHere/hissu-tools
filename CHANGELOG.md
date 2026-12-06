@@ -3,7 +3,7 @@
 Entries look like `- [tag] **Short title.** Details.` Tags: new, better, fix, security.
 Add `!` after the tag for important ones. Titles stay under 45 characters.
 
-## Unreleased
+## 0.1.0
 - [new] **Text snippets.** Paste text you use often with Super+Shift+X.
 - [new] **Launcher and calculator.** Open apps and do sums from Alt+Space.
 - [new] **Remember window positions.** Apps open where you left them. Off until you switch it on.

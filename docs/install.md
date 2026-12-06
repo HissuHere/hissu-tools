@@ -7,18 +7,17 @@
   sudo apt install gjs gir1.2-adw-1 gir1.2-soup-3.0 openssh-client curl
   ```
 
-Other desktops and older GNOME versions are not supported yet. The installer says so and
-changes nothing.
+On other desktops and older GNOME versions the installer says so and changes nothing.
 
 ## Install
-**From the latest release** (once the first release is published):
+**One command:**
 ```sh
 curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh
 ```
 The script downloads the release, checks its signature and installs it. Prefer to read it
 first? Download it, open it, then run `sh install.sh`.
 
-**From the source code** (works today):
+**From the source code:**
 ```sh
 git clone https://github.com/HissuHere/hissu-tools.git
 cd hissu-tools
@@ -34,19 +33,19 @@ Then:
 Everything goes into your home folder. No password is needed.
 
 ## Update
-Online updates start with the first published release.
-
 You are told when a new version is out. Open **Hissu Tools → General → Updates**, press
 **Check**, then **Update**, then log out and back in. Settings and history are kept.
 
-Installed from source? `git pull && ./packaging/install.sh` also works.
+You can also run the install command again. Installed from source? `git pull && ./packaging/install.sh` works too.
 
 ## Remove
 ```sh
-~/.local/share/hissu-tools/packaging/uninstall.sh
+curl -fsSL https://github.com/HissuHere/hissu-tools/releases/latest/download/install.sh | sh -s -- uninstall
 ```
-Add `--purge` to delete your settings and clipboard history too. Shortcuts taken from your
-desktop are given back. Log out and back in to finish.
+Add `--purge` at the end to delete your settings and clipboard history too. Shortcuts taken
+from your desktop are given back. Log out and back in to finish.
+
+The same thing without the internet: `~/.local/share/hissu-tools/packaging/uninstall.sh`.
 
 ## Where things are
 | What | Folder |

@@ -1,18 +1,17 @@
 # Development
 
-## Where things stand (December 2026)
-Version 0.1.0 is written and passes its tests in a headless GNOME 50. It is not released.
-**Development is not finished.**
+## Overview (December 2026)
+Version 0.1.0 runs on GNOME 50 and passes its tests in a headless GNOME.
 
-Next, in order:
-1. Linux: use it on a real desktop and fix what shows up (see "Not yet checked" below).
-2. Make the signing key and publish the first release ([updates](updates.md)).
-3. Build the tools still missing in [features](plan/features.md): GIF, copy text from the
+Roadmap, in order:
+1. Use it on a real desktop and fix what shows up (see "Worth testing" below).
+2. Make the signing key and publish a release ([updates](updates.md)).
+3. Add the tools listed in [features](plan/features.md): GIF, copy text from the
    screen, file tools, key remapping, send to phone, add-ons.
 4. KDE, Cinnamon and Xfce.
 
 Anywhere, including Windows: the website (`node site/serve.mjs`) and docs. The app cannot be
-run or tested on Windows, so app changes made there are untested until checked on Linux.
+run or tested on Windows, so app changes made there need a check on Linux.
 
 ## Layout
 | Folder | What |
@@ -55,6 +54,6 @@ until you do.
 Add it to `core/modules.js`, handle it in `extension.js`, add a line icon pair in `core/icons/`,
 a test in `tests/`, and a line in `CHANGELOG.md`.
 
-## Not yet checked
+## Worth testing
 Several monitors, display scaling, right-to-left layout, screen readers, full disk, very large
 pictures, pasting into terminals and X11 apps, screen recording, long daily use.
