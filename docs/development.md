@@ -1,13 +1,13 @@
 # Development
 
 ## Overview (December 2026)
-Version 0.1.1 runs on GNOME 50 and passes its tests in a headless GNOME.
+Version 0.1.2 runs on GNOME 50 and passes its tests in a headless GNOME.
 
 Roadmap, in order:
 1. Use it on a real desktop and fix what shows up (see "Worth testing" below).
 2. Make the signing key and publish a release ([updates](updates.md)).
-3. Add the tools listed in [features](plan/features.md): GIF, copy text from the
-   screen, file tools, key remapping, send to phone, add-ons.
+3. Add the tools listed in [features](plan/features.md): GIF,
+   file tools, key remapping, send to phone, add-ons.
 4. KDE, Cinnamon and Xfce.
 
 Anywhere, including Windows: the website (`node site/serve.mjs`) and docs. The app cannot be

@@ -6,7 +6,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const ITEMS = [['clipboard', 'Clipboard history'], ['emoji', 'Emoji and symbols'],
-    ['snip', 'Take a snip'], ['colorpicker', 'Pick a colour'], ['snap', 'Snap layouts'],
+    ['snip', 'Take a snip'], ['textgrab', 'Copy text from screen'], ['colorpicker', 'Pick a colour'], ['snap', 'Snap layouts'],
     ['snippets', 'Text snippets'], ['launcher', 'Launcher and calculator']];
 
 export class Tray {

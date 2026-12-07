@@ -27,7 +27,13 @@ class HissuSnippetsPage extends Adw.PreferencesPage {
     }
 
     reload() {
-        this._list = loadSnippets();
+        const list = loadSnippets();
+        // Settings changes ask often; the rows are only rebuilt when the snippets differ.
+        const shown = JSON.stringify(list);
+        if (shown === this._shown)
+            return;
+        this._shown = shown;
+        this._list = list;
         this._rows.forEach(row => this._group.remove(row));
         this._rows = [];
         if (!this._list.length) {

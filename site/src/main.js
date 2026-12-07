@@ -472,6 +472,6 @@ if (canvas) {
     told = true;
     me.disconnect();
     if (calm.matches) instant();
-    else timer = setTimeout(story, 700);
+    else setTimeout(story, 700);
   }, { threshold: 0.6 }).observe(slot);
 }

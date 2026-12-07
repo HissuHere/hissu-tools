@@ -33,6 +33,7 @@ More, including updates and problems: [Install guide](docs/install.md).
 | Text snippets | Super+Shift+X |
 | Emoji and symbols | Super+. |
 | Snip, then draw, highlight or blur | Super+Shift+S |
+| Copy text from the screen (needs Tesseract) | Super+Shift+T |
 | Colour picker | Super+Shift+C |
 | Snap layouts | Super+Z |
 | Keep a window on top | Super+Ctrl+T |
@@ -49,7 +50,7 @@ snips are saved, and export or import your settings.
 ![The appearance page](docs/images/appearance.png)
 
 ## Roadmap
-GIF, copy text from screen, file preview and bulk file tools, key remapping, send to phone,
+GIF, file preview and bulk file tools, key remapping, send to phone,
 add-ons, and KDE, Cinnamon and Xfce. See [features](docs/plan/features.md).
 
 ## Privacy

@@ -6,7 +6,7 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
-import {PickPixel} from 'resource:///org/gnome/shell/ui/screenshot.js';
+import {PickPixel, SelectArea} from 'resource:///org/gnome/shell/ui/screenshot.js';
 
 import {Awake} from './awake.js';
 import {Clipboard} from './clipboard.js';
@@ -16,12 +16,12 @@ import {WindowPositions} from './positions.js';
 import {look} from './popup.js';
 import {isNormal, openSnap} from './snap.js';
 import {Tray} from './tray.js';
-import {blocking, normalize} from './core/clash.js';
+import {blocking, normalize, usedKeys} from './core/clash.js';
 import * as Config from './core/config.js';
 import {stylesheet} from './core/appearance.js';
 import {Guard} from './core/guard.js';
 import {History} from './core/history.js';
-import {hexColor} from './core/format.js';
+import {hexColor, preview} from './core/format.js';
 import {place as placeScreenshot} from './core/screenshots.js';
 import {loadSnippets} from './core/snippets.js';
 import {MODULES} from './core/modules.js';
@@ -133,6 +133,7 @@ export default class HissuTools extends Extension {
         Gio.DBus.session.unown_name(this._busName);
         this._dbus.unexport();
         this._signals.forEach(([object, id]) => object.disconnect(id));
+        this._stopReading();
         this._ungrab();
         this._picker.close(true);
         this._snap?.close(true);
@@ -162,7 +163,8 @@ export default class HissuTools extends Extension {
     }
 
     _on(id) {
-        return this._settings.modules[id] && !this._guard.isOff(id);
+        return this._settings.modules[id] && !this._guard.isOff(id) &&
+            (id !== 'textgrab' || this._supported(id));
     }
 
     _reload() {
@@ -218,12 +220,23 @@ export default class HissuTools extends Extension {
     // Bring shortcuts and switches in line with the settings.
     _apply() {
         this._ungrab();
+        this._canRead = this._supported('textgrab');
+        // Read once for all the tools below; it is the slow part.
+        let desktop;
+        try {
+            desktop = usedKeys();
+        } catch (e) {
+            console.warn(`hissu-tools: could not check desktop shortcuts: ${e.message}`);
+            desktop = new Map();
+        }
+        const extensions = this._extensionKeys();
         for (const {id, shortcut} of MODULES) {
             const accelerator = this._settings.shortcuts[id];
             if (!shortcut || !accelerator || !this._on(id))
                 continue;
             // GNOME lets us grab a key it already uses, then runs its own action. Look first.
-            const owner = this._keyOwner(id, accelerator);
+            const owner = blocking(id, accelerator, desktop).length
+                ? '' : extensions.get(normalize(accelerator)) ?? null;
             if (owner !== null) {
                 this._clashes[id] = owner;
                 continue;
@@ -292,36 +305,36 @@ export default class HissuTools extends Extension {
         this._clashes = {};
     }
 
-    // null when free, '' for the desktop, otherwise the name of another extension.
-    _keyOwner(id, accelerator) {
-        try {
-            if (blocking(id, accelerator).length)
-                return '';
-        } catch (e) {
-            console.warn(`hissu-tools: could not check desktop shortcuts: ${e.message}`);
-        }
-        const wanted = normalize(accelerator);
+    // The keys other extensions use: key -> name of the first extension with it.
+    _extensionKeys() {
+        const used = new Map();
         for (const uuid of Main.extensionManager.getUuids()) {
             const other = Main.extensionManager.lookup(uuid);
             if (uuid === this.uuid || !other?.stateObj || !other.metadata['settings-schema'])
                 continue;
             try {
                 const settings = other.stateObj.getSettings();
-                const uses = settings.settings_schema.list_keys().some(key => {
+                for (const key of settings.settings_schema.list_keys()) {
                     const value = settings.get_value(key);
-                    return value.get_type_string() === 'as' &&
-                        value.deepUnpack().some(a => a && normalize(a) === wanted);
-                });
-                if (uses)
-                    return other.metadata.name;
+                    if (value.get_type_string() !== 'as')
+                        continue;
+                    for (const accelerator of value.deepUnpack()) {
+                        const wanted = accelerator && normalize(accelerator);
+                        if (wanted && !used.has(wanted))
+                            used.set(wanted, other.metadata.name);
+                    }
+                }
             } catch {
                 // An extension with unusual settings cannot be checked.
             }
         }
-        return null;
+        return used;
     }
 
     _supported(id) {
+        // Reading text needs the Tesseract program.
+        if (id === 'textgrab')
+            return GLib.find_program_in_path('tesseract') !== null;
         // The shell only offers recording when its screencast service works.
         return id !== 'record' || Main.screenshotUI._screencastSupported !== false;
     }
@@ -359,6 +372,8 @@ export default class HissuTools extends Extension {
                 return Main.screenshotUI.open(SCREENCAST_MODE);
             case 'colorpicker':
                 return this._pickColor();
+            case 'textgrab':
+                return this._grabText();
             case 'snap':
                 if (isNormal(window)) {
                     this._snap = openSnap(window);
@@ -417,6 +432,86 @@ export default class HissuTools extends Extension {
         const hex = hexColor(color.red, color.green, color.blue);
         this._clipboard.setText(hex);
         this._notify('Colour copied', hex);
+    }
+
+    // Reads the text in a dragged box. The picture of it is deleted straight after.
+    async _grabText() {
+        if (this._selecting)
+            return;
+        this._selecting = true;
+        let area;
+        try {
+            // Esc ends the selection with nothing chosen.
+            area = await new SelectArea().selectAsync();
+        } finally {
+            this._selecting = false;
+        }
+        // A click without a drag chooses nothing.
+        if (!this._clipboard || !area || area.width < 8 || area.height < 8)
+            return;
+        this._stopReading(); // a newer box replaces one still being read
+        const file = Gio.File.new_for_path(GLib.build_filenamev(
+            [GLib.get_user_runtime_dir(), `hissu-text-${GLib.uuid_string_random()}.png`]));
+        try {
+            const stream = file.create(Gio.FileCreateFlags.PRIVATE, null);
+            await new Shell.Screenshot().screenshot_area(area.x, area.y, area.width, area.height, stream);
+            stream.close(null);
+            if (this._clipboard)
+                await this._readText(file.get_path());
+        } catch (e) {
+            // A full disk, for example, is not the tool's fault.
+            console.warn(`hissu-tools: could not read the screen: ${e.message}`);
+            if (this._clipboard)
+                this._notify('Could not read the text', e.message);
+        } finally {
+            if (file.query_exists(null))
+                file.delete(null);
+        }
+    }
+
+    // A separate program does the reading, so the desktop does not freeze.
+    async _readText(picture) {
+        const script = GLib.build_filenamev([Config.dataDir(), 'app', 'ocr.js']);
+        // "timeout" also stops Tesseract itself, when the time is up or when we stop it.
+        const process = Gio.Subprocess.new(['timeout', '60', 'gjs', '-m', script, picture],
+            Gio.SubprocessFlags.STDOUT_PIPE);
+        this._reading = process;
+        this._readTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
+            this._readTimer = 0;
+            this._notify('Reading text…', 'A large box takes a few seconds.');
+            return GLib.SOURCE_REMOVE;
+        });
+        const output = await new Promise((resolve, reject) => process.communicate_utf8_async(null, null, (p, result) => {
+            try {
+                resolve(p.communicate_utf8_finish(result)[1]);
+            } catch (e) {
+                reject(e);
+            }
+        }));
+        // Stopped, or replaced by a newer box.
+        if (this._reading !== process)
+            return;
+        this._stopReading();
+        const text = output?.trim();
+        if (process.get_if_exited() && process.get_exit_status() === 124) {
+            this._notify('Reading took too long', 'Try a smaller box.');
+        } else if (!process.get_successful()) {
+            this._notify('Could not read the text', 'Run: sudo apt install tesseract-ocr tesseract-ocr-eng');
+        } else if (text) {
+            this._clipboard.setText(text);
+            this._notify('Text copied', preview(text));
+        } else {
+            this._notify('No text found', 'Try a box with larger or clearer text.');
+        }
+    }
+
+    _stopReading() {
+        if (this._readTimer)
+            GLib.source_remove(this._readTimer);
+        this._readTimer = 0;
+        // Does nothing to a program that has already finished.
+        this._reading?.send_signal(15);
+        this._reading = null;
     }
 
     _notify(title, body, buttonLabel = null, onClick = null, gicon = null) {
@@ -504,6 +599,9 @@ export default class HissuTools extends Extension {
     // ---- D-Bus, used by the settings app ----
 
     GetStatus() {
+        // Tesseract may have been installed or removed since the keys were taken.
+        if (this._supported('textgrab') !== this._canRead)
+            this._applySoon();
         return JSON.stringify({
             version: this.metadata.version,
             release: VERSION,

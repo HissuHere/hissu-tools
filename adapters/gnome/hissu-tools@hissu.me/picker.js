@@ -13,6 +13,9 @@ import {expand, find} from './core/snippets.js';
 
 const COLUMNS = 9;
 const EMOJI_LIMIT = 400;
+// Only this much of a long list is built at once; scrolling down builds more.
+const ROWS = 30;
+const CHARS = COLUMNS * 10;
 // [group number in the emoji data, icon, heading]
 const EMOJI_GROUPS = [[0, 'smileys', 'Smileys and feelings'], [1, 'people', 'People'],
     [3, 'animals', 'Animals and nature'], [4, 'food', 'Food and drink'], [5, 'travel', 'Travel and places'],
@@ -107,6 +110,10 @@ export class Picker {
             overlay_scrollbars: true, y_expand: true,
         });
         this.scroll.child = this.list;
+        this.scroll.vadjustment.connect('notify::value', ({value, page_size: page, upper}) => {
+            if (value + page * 2 >= upper)
+                this._more?.();
+        });
         panel.add_child(this.scroll);
 
         this.footer = new St.BoxLayout({style_class: 'hissu-footer'});
@@ -121,9 +128,12 @@ export class Picker {
         this.search.clutter_text.grab_key_focus();
     }
 
-    _fill() {
+    // keep: how many cells to build at once, so a long list keeps its place.
+    _fill(keep = 0) {
         if (!this.popup)
             return;
+        this._keep = keep;
+        this._more = null; // emptying the list moves the scroll bar
         this.list.destroy_all_children();
         this.categories.destroy_all_children();
         this.footer.destroy_all_children();
@@ -148,6 +158,17 @@ export class Picker {
         this.footer.visible = this.footer.get_n_children() > 0;
         this.header.visible = this.header.get_n_children() > 0;
         this._select(0);
+    }
+
+    // Calls add(index) for a first batch now, and for the next one each time _more is called.
+    _batches(count, size, add) {
+        let next = 0;
+        const build = end => {
+            while (next < Math.min(end, count))
+                add(next++);
+            this._more = next < count ? () => build(next + size) : null;
+        };
+        build(Math.max(size, this._keep));
     }
 
     _empty(text) {
@@ -191,7 +212,8 @@ export class Picker {
         if (!items.length)
             this._empty(query ? 'Nothing matches' : 'Copy something and it will show up here');
         const sections = !query && items.some(i => i.pinned) && items.some(i => !i.pinned);
-        items.forEach((item, i) => {
+        this._batches(items.length, ROWS, i => {
+            const item = items[i];
             if (sections && (i === 0 || items[i - 1].pinned !== item.pinned))
                 this.list.add_child(label(item.pinned ? 'Pinned' : 'Recent', 'hissu-section', {opacity: 170}));
             const row = this._row(item, history);
@@ -220,7 +242,8 @@ export class Picker {
         }));
         if (!items.length)
             this._empty(all.length ? 'Nothing matches' : 'No snippets yet. Choose Edit to add some.');
-        items.forEach((snippet, i) => {
+        this._batches(items.length, ROWS, i => {
+            const snippet = items[i];
             const body = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
             body.add_child(label(snippet.name, 'hissu-snippet-name'));
             body.add_child(label(preview(snippet.text), 'hissu-dim', {opacity: 170}));
@@ -263,14 +286,14 @@ export class Picker {
 
     _pin(item) {
         this.actions.history().togglePin(item.id);
-        this._fill();
+        this._fill(this.cells.length);
     }
 
     _delete(item) {
         const at = this.selected;
         this.actions.history().remove(item.id);
-        this._fill();
-        this._select(Math.min(at, this.cells.length - 1));
+        this._fill(this.cells.length);
+        this._select(at);
         this.search.clutter_text.grab_key_focus();
     }
 
@@ -302,7 +325,8 @@ export class Picker {
             this._empty('Nothing matches');
 
         let line;
-        entries.slice(0, EMOJI_LIMIT).forEach(([char, name], i) => {
+        this._batches(Math.min(entries.length, EMOJI_LIMIT), CHARS, i => {
+            const [char, name] = entries[i];
             if (i % COLUMNS === 0) {
                 line = new St.BoxLayout();
                 this.list.add_child(line);
@@ -336,6 +360,9 @@ export class Picker {
     }
 
     _select(index) {
+        // Moving to the end of what is built brings in the next batch first.
+        while (this._more && index >= this.cells.length - 1)
+            this._more();
         this.cells[this.selected]?.actor.remove_style_pseudo_class('selected');
         this.selected = Math.max(0, Math.min(index, this.cells.length - 1));
         const cell = this.cells[this.selected];

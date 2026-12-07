@@ -6,7 +6,7 @@ export const PRESETS = {
     // Command is the Super key. Where the Mac has no such tool, a close key is used.
     mac: {
         clipboard: '<Super><Shift>v', plaintext: '<Super><Alt><Shift>v', snip: '<Super><Shift>4',
-        record: '<Super><Shift>5', colorpicker: '<Super><Shift>c', emoji: '<Control><Super>space',
+        record: '<Super><Shift>5', colorpicker: '<Super><Shift>c', textgrab: '<Super><Shift>t', emoji: '<Control><Super>space',
         snap: '<Control><Super>f', ontop: '<Super><Alt>t', snippets: '<Super><Shift>x', launcher: '<Super>space',
     },
 };

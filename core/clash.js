@@ -26,10 +26,10 @@ export function normalize(accelerator) {
     return `${mods.sort().join('+')}+${key}`;
 }
 
-// Every desktop setting that uses this key: [{schema, key, value}]
-export function findClashes(accelerator) {
-    const wanted = normalize(accelerator);
-    const found = [];
+// Every key the desktop uses: key -> [{schema, key, value}]. Reading them all takes a while,
+// so make this once and pass it on when checking several shortcuts.
+export function usedKeys() {
+    const used = new Map();
     for (const schema of SCHEMAS) {
         const settings = open(schema);
         for (const key of settings?.settings_schema.list_keys() ?? []) {
@@ -37,17 +37,23 @@ export function findClashes(accelerator) {
             if (value.get_type_string() !== 'as')
                 continue;
             const list = value.deepUnpack();
-            if (list.some(a => a && normalize(a) === wanted))
-                found.push({schema, key, value: list});
+            for (const wanted of new Set(list.filter(a => a).map(normalize))) {
+                if (!used.has(wanted))
+                    used.set(wanted, []);
+                used.get(wanted).push({schema, key, value: list});
+            }
         }
     }
-    return found;
+    return used;
 }
+
+// Every desktop setting that uses this key: [{schema, key, value}]
+export const findClashes = (accelerator, used = usedKeys()) => used.get(normalize(accelerator)) ?? [];
 
 // The clashes that stop a tool from using its key. GNOME's own screenshot key already
 // does what our snip key does, so that one is left to the desktop.
-export function blocking(id, accelerator) {
-    return findClashes(accelerator).filter(c => !(id === 'snip' && c.key === 'show-screenshot-ui'));
+export function blocking(id, accelerator, used) {
+    return findClashes(accelerator, used).filter(c => !(id === 'snip' && c.key === 'show-screenshot-ui'));
 }
 
 // Take the key away from the desktop, remembering what it had.

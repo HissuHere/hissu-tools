@@ -3,6 +3,10 @@
 Entries look like `- [tag] **Short title.** Details.` Tags: new, better, fix, security.
 Add `!` after the tag for important ones. Titles stay under 45 characters.
 
+## 0.1.2
+- [new] **Copy text from screen.** Drag over text with Super+Shift+T. Needs Tesseract; English only.
+- [better] **Faster clipboard window.** A long history now opens and searches at once.
+
 ## 0.1.1
 - [better] **Emoji window stays open.** Add several emoji or symbols, then press Esc.
 - [fix] **Hover flicker on glass.** The popup now redraws as a whole under the blur.

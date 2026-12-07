@@ -7,6 +7,7 @@ export const MODULES = [
     {id: 'plaintext', group: 'text', title: 'Paste as plain text', text: 'Paste without fonts, colours or links', icon: 'format-text-rich-symbolic', shortcut: '<Super><Shift>v'},
     {id: 'snip', group: 'capture', title: 'Snip and mark up', text: 'Take a screenshot, then draw on it or blur parts', icon: 'applets-screenshooter-symbolic', shortcut: '<Super><Shift>s'},
     {id: 'record', group: 'capture', title: 'Screen recording', text: 'Record an area or the whole screen', icon: 'media-record-symbolic', shortcut: '<Super><Shift>r'},
+    {id: 'textgrab', group: 'capture', title: 'Copy text from screen', text: 'Drag over text in a picture or video to copy it', icon: 'edit-find-symbolic', shortcut: '<Super><Shift>t'},
     {id: 'colorpicker', group: 'capture', title: 'Colour picker', text: 'Click anywhere to copy its colour', icon: 'color-select-symbolic', shortcut: '<Super><Shift>c'},
     {id: 'snippets', group: 'text', title: 'Text snippets', text: 'Paste text you use often, such as an address or a reply', icon: 'text-x-generic-symbolic', shortcut: '<Super><Shift>x'},
     {id: 'emoji', group: 'text', title: 'Emoji and symbols', text: 'Find and paste emoji and symbols', icon: 'face-smile-symbolic', shortcut: '<Super>period'},

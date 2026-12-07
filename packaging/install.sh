@@ -19,6 +19,8 @@ gjs -c "imports.gi.versions.Adw = '1'; imports.gi.Adw;" >/dev/null 2>&1 ||
     fail "libadwaita is needed (sudo apt install gir1.2-adw-1)."
 gjs -c "imports.gi.versions.Soup = '3.0'; imports.gi.Soup;" >/dev/null 2>&1 ||
     echo "Note: updates need libsoup (sudo apt install gir1.2-soup-3.0)."
+command -v tesseract >/dev/null ||
+    echo "Note: copying text from the screen needs Tesseract (sudo apt install tesseract-ocr)."
 
 # Build the new copy beside the old one and swap at the end, so a failed copy leaves the old one.
 new="${app:?}/.new"

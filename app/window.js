@@ -9,7 +9,7 @@ import Gtk from 'gi://Gtk';
 import * as Config from '../core/config.js';
 import {PRESET_NAMES, PRESETS, presetOf} from '../core/presets.js';
 import {DEFAULT_NAME, expandFolder} from '../core/screenshots.js';
-import {blocking, normalize, replace} from '../core/clash.js';
+import {blocking, normalize, replace, usedKeys} from '../core/clash.js';
 import {GROUPS, MODULES} from '../core/modules.js';
 import * as Shell from './shell.js';
 import {AppearancePage} from './appearance-page.js';
@@ -41,10 +41,18 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         const stack = new Adw.ViewStack();
         stack.add_titled_with_icon(this._toolsPage(), 'tools', 'Tools', 'view-grid-symbolic');
         stack.add_titled_with_icon(this._clipboardPage(), 'clipboard', 'Clipboard', 'edit-paste-symbolic');
-        this.snippetsPage = new SnippetsPage(this);
-        stack.add_titled_with_icon(this.snippetsPage, 'snippets', 'Snippets', 'text-x-generic-symbolic');
-        this.appearance = new AppearancePage(this);
-        stack.add_titled_with_icon(this.appearance, 'appearance', 'Appearance', 'applications-graphics-symbolic');
+        // These two take longest to build, so they are filled in just after the window appears.
+        this.snippetsPage = this.appearance = null;
+        const snippets = new Adw.Bin(), appearance = new Adw.Bin();
+        stack.add_titled_with_icon(snippets, 'snippets', 'Snippets', 'text-x-generic-symbolic');
+        stack.add_titled_with_icon(appearance, 'appearance', 'Appearance', 'applications-graphics-symbolic');
+        let later = GLib.idle_add(GLib.PRIORITY_LOW, () => {
+            later = 0;
+            snippets.child = this.snippetsPage = new SnippetsPage(this);
+            appearance.child = this.appearance = new AppearancePage(this);
+            this.appearance.sync(this.settings.appearance);
+            return GLib.SOURCE_REMOVE;
+        });
         stack.add_titled_with_icon(this._generalPage(), 'general', 'General', 'emblem-system-symbolic');
 
         const header = new Adw.HeaderBar({
@@ -63,6 +71,8 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         this.connect('close-request', () => {
             Gio.bus_unwatch_name(watcher);
             stop();
+            if (later)
+                GLib.source_remove(later);
             return false;
         });
         this.connect('notify::is-active', () => this.is_active && this.refresh());
@@ -71,7 +81,7 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
 
     async refresh() {
         this.settings = Config.load();
-        this.snippetsPage.reload();
+        this.snippetsPage?.reload();
         this.status = await Shell.status();
         this._syncing = true;
 
@@ -88,15 +98,20 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
             const {toggle, button, retry, box, module} = row;
             const off = this.status?.off.includes(id) ?? false;
             const clash = this.status?.clashes.includes(id) ?? false;
-            box.visible = !(this.status?.unsupported.includes(id) ?? false);
-            toggle.active = this.settings.modules[id] && !off;
-            toggle.sensitive = !off;
+            const unsupported = this.status?.unsupported.includes(id) ?? false;
+            // This one only needs a program, so say which instead of hiding it.
+            const missing = unsupported && id === 'textgrab';
+            box.visible = !unsupported || missing;
+            toggle.active = this.settings.modules[id] && !off && !missing;
+            toggle.sensitive = !off && !missing;
             retry.visible = off;
-            box.subtitle = off ? 'Stopped working and was switched off'
+            box.subtitle_selectable = missing; // so the command can be copied
+            box.subtitle = missing ? 'Needs Tesseract. In a terminal:\nsudo apt install tesseract-ocr'
+                : off ? 'Stopped working and was switched off'
                 : clash ? 'Shortcut already in use. Click it to fix.' : module.text;
             if (button) {
                 button.label = shortcutText(this.settings.shortcuts[id]);
-                button.sensitive = this.settings.modules[id] && !off;
+                button.sensitive = this.settings.modules[id] && !off && !missing;
                 if (clash)
                     button.add_css_class('warning');
                 else
@@ -108,7 +123,7 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         this.maxItems.value = clipboard.maxItems;
         this.maxDays.value = clipboard.maxDays;
         applyLook(this.settings.appearance);
-        this.appearance.sync(this.settings.appearance);
+        this.appearance?.sync(this.settings.appearance);
         this.tray.active = this.settings.trayIcon;
         this.updates.automatic.active = this.settings.checkUpdates;
         this.position.selected = Math.max(0, POSITIONS.indexOf(this.settings.popupPosition));
@@ -494,9 +509,10 @@ class HissuSettingsWindow extends Adw.ApplicationWindow {
         }
 
         // Keys the desktop already uses. Asked first, so it is seen before pressing Start.
+        const used = usedKeys();
         const taken = MODULES.filter(m => checks.has(m.id) && this.settings.shortcuts[m.id])
             .map(m => ({module: m, keys: this.settings.shortcuts[m.id]}))
-            .filter(t => blocking(t.module.id, t.keys).length);
+            .filter(t => blocking(t.module.id, t.keys, used).length);
         let takeOver = null;
         if (taken.length) {
             const group = new Adw.PreferencesGroup({title: 'Keys your desktop already uses'});

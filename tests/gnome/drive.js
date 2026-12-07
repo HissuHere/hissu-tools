@@ -101,18 +101,18 @@ await test('welcome screen: offers the desktop keys and takes them over', async 
 });
 
 await test('settings app: change a shortcut by pressing it', async () => {
-    await click(804, 727); // the Super+Z button
+    await click(790, 554); // the Snip shortcut button
     await sleep(1500);
     screenshot('app-shortcut-permission');
     await click(730, 465); // GNOME asks once: Allow
     await sleep(800);
     screenshot('app-shortcut');
     press('Super_L', 'Control_L', 'g');
-    await until(() => settings().shortcuts.snap === '<Control><Super>g', `got ${settings().shortcuts?.snap}`);
-    await click(804, 727);
+    await until(() => settings().shortcuts.snip === '<Control><Super>g', `got ${settings().shortcuts?.snip}`);
+    await click(790, 554);
     await sleep(800);
-    press('Super_L', 'z');
-    await until(() => settings().shortcuts.snap === '<Super>z', `got ${settings().shortcuts?.snap}`);
+    press('Super_L', 'Shift_L', 's');
+    await until(() => settings().shortcuts.snip === '<Shift><Super>s', `got ${settings().shortcuts?.snip}`);
     ok(!popupOpen(), 'the desktop acted on the keys while capturing');
 });
 
@@ -685,6 +685,38 @@ await test('screenshots: a snip is saved to the chosen folder under the chosen n
     await sleep(600);
 });
 
+await test('Super+Shift+T copies the text in a dragged box', async () => {
+    if (status().unsupported.includes('textgrab'))
+        return print('     (skipped: Tesseract is not installed)');
+    client('clear');
+    await copy('Reading words from the screen');
+    press('Control_L', 'v'); // put the words on screen
+    await until(() => typed() === 'Reading words from the screen', 'words shown');
+    await copy('something else');
+    // Esc leaves the clipboard alone.
+    press('Super_L', 'Shift_L', 't');
+    await sleep(700);
+    press('Escape');
+    await sleep(500);
+    eq(history()[0].text, 'something else');
+    const [x, y, width] = rect();
+    const drag = (x1, y1, x2, y2) => shell(`
+        const C = imports.gi.Clutter, GLib = imports.gi.GLib, t = () => GLib.get_monotonic_time(), m = global.hissuMouse;
+        const steps = [() => m.notify_absolute_motion(t(), ${x1}, ${y1}),
+            () => m.notify_button(t(), 1, C.ButtonState.PRESSED),
+            () => m.notify_absolute_motion(t(), ${x2}, ${y2}),
+            () => m.notify_button(t(), 1, C.ButtonState.RELEASED)];
+        steps.forEach((s, i) => GLib.timeout_add(0, 100 * i, () => (s(), false)));`);
+    press('Super_L', 'Shift_L', 't');
+    await sleep(700);
+    // The first line of the test app, just under its title bar.
+    drag(x + 2, y + 36, x + width - 2, y + 72);
+    await until(() => history()[0]?.text === 'Reading words from the screen',
+        `text read, got ${history()[0]?.text}`, 15000);
+    screenshot('textgrab');
+    ok(!filesIn(`${work}/run`).some(n => n.startsWith('hissu-text-')), 'the picture was not deleted');
+});
+
 await test('shortcut style: Mac keys work and Windows keys come back', async () => {
     writeSettings({shortcuts: {snip: '<Super><Shift>4', clipboard: '<Super><Shift>v'}});
     await sleep(900);
@@ -727,6 +759,42 @@ await test('snippets page: add one in the app', async () => {
     screenshot('app-snippets');
     shell('global.display.focus_window.delete(global.get_current_time())');
     await sleep(600);
+});
+
+await test('long lists are built as you reach them', async () => {
+    shell(`ext._history.items = Array.from({length: 100}, (_, i) => ({id: i + 1, kind: 'text', hash: 'h' + i,
+        pinned: false, time: Date.now() - i, text: 'row ' + i})); ext._history.save()`);
+    const built = () => shell('ext._picker.cells.length');
+    const selected = () => shell('ext._picker.cells[ext._picker.selected].item.text');
+    client('clear');
+    await open('Super_L', 'v');
+    eq(built(), 30);
+    for (let i = 0; i < 45; i++)
+        press('Down');
+    await until(() => selected() === 'row 45', `arrows past the first batch, got ${selected()}`);
+    ok(built() >= 60, `built ${built()}`);
+    press('Delete');
+    await until(() => selected() === 'row 46', `delete keeps the place, got ${selected()}`);
+    ok(built() >= 59, `built after delete ${built()}`);
+    press('Control_L', 'p');
+    await sleep(300);
+    ok(built() >= 59, `built after pin ${built()}`);
+    // The scroll bar brings in the rest.
+    for (let i = 0; i < 6; i++) {
+        shell('const a = ext._picker.scroll.vadjustment; a.value = a.upper');
+        await sleep(200);
+    }
+    eq(built(), 99);
+    screenshot('clipboard-long');
+    shell('ext._picker.cells[80].actor.get_first_child().emit("clicked", 1)');
+    await until(() => typed().startsWith('row '), `pasted from far down, got "${typed()}"`);
+    await open('Super_L', 'period');
+    eq(built(), 90);
+    for (let i = 0; i < 12; i++)
+        press('Down');
+    await until(() => shell('ext._picker.selected') === 108, 'arrows past the first emoji');
+    await close();
+    shell('ext._history.clear(false)');
 });
 
 await test('turning the extension off and on again is clean', async () => {

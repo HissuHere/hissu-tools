@@ -161,6 +161,10 @@
       "Super Shift R"
     ],
     [
+      "Copy text from screen",
+      "Super Shift T"
+    ],
+    [
       "Colour picker",
       "Super Shift C"
     ],
@@ -186,6 +190,7 @@
     "Text snippets",
     "Paste as plain text",
     "Snip and mark up, with your own folder and file names",
+    "Copy text from the screen",
     "Colour picker",
     "Emoji and symbols",
     "Snap layouts and keep on top",

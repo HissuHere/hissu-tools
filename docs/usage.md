@@ -10,6 +10,7 @@ All shortcuts can be changed or switched off on the **Tools** page.
 | Emoji and symbols | Super+. | Type to search; click or Enter adds; Esc closes |
 | Snip and mark up | Super+Shift+S | Take the shot, then press **Mark Up** on the notice |
 | Screen recording | Super+Shift+R | Opens GNOME's recorder |
+| Copy text from screen | Super+Shift+T | Drag a box over text; the text is copied |
 | Colour picker | Super+Shift+C | Click a pixel; its colour code is copied |
 | Snap layouts | Super+Z | Pick where the current window goes |
 | Keep on top | Super+Ctrl+T | Press again to undo |
@@ -56,6 +57,16 @@ opens where you left it last time, on a screen that still exists. A maximised wi
 opens maximised. Extra windows of the same app, dialogs and pop-ups are left alone.
 The places are kept in `~/.local/share/hissu-tools/positions.json`.
 
+## Copy text from screen
+Press **Super+Shift+T** and drag a box over text in a picture, video or app. The text is
+copied, ready to paste. **Esc** cancels.
+- It needs Tesseract: `sudo apt install tesseract-ocr`. Then open the Hissu Tools settings,
+  or log out and back in. Until then the tool is greyed out there.
+- English only for now.
+- A box packed with text can take ten seconds or more. It stops after a minute.
+- Reading is not perfect. Check numbers and names before you rely on them.
+- The reading happens on your computer. The picture of the box is deleted straight after.
+
 ## Mark-up window
 Pen, arrow, box, highlight, text and blur (keys **1** to **6**). **Ctrl+Z** undoes, **Ctrl+C**
 copies, **Ctrl+S** saves a copy. The original screenshot is not changed, so share the copy
@@ -79,6 +90,7 @@ are marked on the **Tools** page.
 | Paste as plain text | Super+Shift+V | Super+Alt+Shift+V |
 | Snip and mark up | Super+Shift+S | Super+Shift+4 |
 | Screen recording | Super+Shift+R | Super+Shift+5 |
+| Copy text from screen | Super+Shift+T | Super+Shift+T |
 | Colour picker | Super+Shift+C | Super+Shift+C |
 | Emoji and symbols | Super+. | Ctrl+Super+Space |
 | Snap layouts | Super+Z | Ctrl+Super+F |

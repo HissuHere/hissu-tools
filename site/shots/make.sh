@@ -1,5 +1,5 @@
 #!/bin/sh
-# Retake the website's screenshots (needs GNOME 50). Your desktop is not touched.
+# Retake the website's screenshots (needs GNOME 50 and python3-pil). Your desktop is not touched.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 keep=$(mktemp -d)
@@ -10,7 +10,12 @@ for scheme in default prefer-dark; do
     grep -q 'shots: done' "$keep/$scheme.log" || { cat "$keep/$scheme.log"; exit 1; }
 done
 mkdir -p "$root/site/public/shots"
-for file in "$keep"/*-light.png "$keep"/*-dark.png; do
-    cp "$file" "$root/site/public/shots/"
-done
+# Lossless WebP: the same pixels as PNG in about half the size.
+python3 -I -c '
+import pathlib, sys
+from PIL import Image
+for png in pathlib.Path(sys.argv[1]).glob("*.png"):
+    if png.stem.endswith(("-light", "-dark")):
+        Image.open(png).save(pathlib.Path(sys.argv[2], png.stem + ".webp"), lossless=True, method=6)
+' "$keep" "$root/site/public/shots"
 echo "Updated site/public/shots"

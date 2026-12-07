@@ -7,6 +7,13 @@
   sudo apt install gjs gir1.2-adw-1 gir1.2-soup-3.0 openssh-client curl
   ```
 
+- To copy text from the screen, also Tesseract (optional):
+  ```sh
+  sudo apt install tesseract-ocr
+  ```
+
+Updating from an earlier version does not add it; run the command yourself.
+
 On other desktops and older GNOME versions the installer says so and changes nothing.
 
 ## Install

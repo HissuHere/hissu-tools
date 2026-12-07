@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import system from 'system';
 
 import GdkPixbuf from 'gi://GdkPixbuf';
+import Cairo from 'cairo';
 import {render, savePng} from '../app/draw.js';
 
 import {backdrop, colors, stylesheet, THEMES} from '../core/appearance.js';
@@ -74,6 +75,26 @@ test('settings: update keeps other changes and the file is private', () => {
 test('modules: shortcuts do not clash with each other', () => {
     const keys = MODULES.filter(m => m.shortcut).map(m => normalize(m.shortcut));
     eq(new Set(keys).size, keys.length);
+});
+
+test('screen text: the reader finds the words in a picture', () => {
+    if (!GLib.find_program_in_path('tesseract'))
+        return print('  (skipped: Tesseract is not installed)');
+    const surface = new Cairo.ImageSurface(Cairo.Format.ARGB32, 220, 40);
+    const cr = new Cairo.Context(surface);
+    cr.setSourceRGB(1, 1, 1);
+    cr.paint();
+    cr.setSourceRGB(0, 0, 0);
+    cr.selectFontFace('sans-serif', Cairo.FontSlant.NORMAL, Cairo.FontWeight.NORMAL);
+    cr.setFontSize(14);
+    cr.moveTo(10, 25);
+    cr.showText('Invoice number 4827');
+    cr.$dispose();
+    surface.writeToPNG(path('words.png'));
+    const script = GLib.build_filenamev([GLib.getenv('ROOT'), 'app', 'ocr.js']);
+    const [, out] = Gio.Subprocess.new(['gjs', '-m', script, path('words.png')],
+        Gio.SubprocessFlags.STDOUT_PIPE).communicate_utf8(null, null);
+    eq(out.trim(), 'Invoice number 4827');
 });
 
 test('history: newest first, repeats move up, survives reload, private', () => {

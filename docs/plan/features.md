@@ -27,12 +27,12 @@ cases). The Windows preset asks before it replaces a desktop default.
 
 ## Built so far (GNOME 50 only)
 Built and tested in a headless GNOME: clipboard history, paste as plain text, snip and mark
-up, colour picker, emoji and symbols, snap layouts, keep on top, keep awake, a top bar
+up, copy text from screen (English, needs Tesseract), colour picker, emoji and symbols, snap layouts, keep on top, keep awake, a top bar
 icon with a menu, text snippets, launcher and calculator, remember window positions, Windows and
 Mac shortcut styles, screenshot folder and names, and export and import.
 Built but not tested: screen recording (opens GNOME's own recorder).
 
-Not built: GIF, copy text from screen, file preview, bulk file tools, key remapping, send to
+Not built: GIF, file preview, bulk file tools, key remapping, send to
 phone. Snippets are picked from a list; typing a short word that grows into a snippet is not
 built, because the shell cannot watch typing safely. The launcher finds apps and does sums;
 it does not search files.

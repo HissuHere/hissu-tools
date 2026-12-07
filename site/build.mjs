@@ -114,16 +114,18 @@ ${body}
 `);
 }
 
-// Width and height from a PNG, so pictures do not shift the page as they load.
+// Width and height from a lossless WebP, so pictures do not shift the page as they load.
 const size = (name) => {
-  const file = readFileSync(here(`public/shots/${name}.png`));
-  return [file.readUInt32BE(16) / 2, file.readUInt32BE(20) / 2];
+  const file = readFileSync(here(`public/shots/${name}.webp`));
+  if (file.toString("latin1", 12, 16) !== "VP8L") throw new Error(`${name}.webp is not a lossless WebP`);
+  const bits = file.readUInt32LE(21); // 14 bits of width - 1, then 14 of height - 1
+  return [((bits & 0x3fff) + 1) / 2, (((bits >> 14) & 0x3fff) + 1) / 2];
 };
 // The light and dark screenshot of one thing; CSS shows the one that matches the theme.
 const shot = (name, alt) =>
   ["light", "dark"].map((tone) => {
     const [w, h] = size(`${name}-${tone}`);
-    return `<button type="button" class="zoomable on-${tone}" aria-label="Enlarge: ${esc(alt)}"><img src="/shots/${name}-${tone}.png" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt)}" loading="lazy"></button>`;
+    return `<button type="button" class="zoomable on-${tone}" aria-label="Enlarge: ${esc(alt)}"><img src="/shots/${name}-${tone}.webp" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt)}" loading="lazy"></button>`;
   }).join("");
 
 const keys = (combo) => combo.split(" ").map((k) => `<kbd>${esc(k)}</kbd>`).join(" ");
@@ -249,7 +251,7 @@ page({
   head:
     jsonld(graph(
       { "@type": "WebPage", "@id": `${data.url}/#page`, url: `${data.url}/`, name: "Hissu Tools: clipboard, snipping and window tools for Linux", isPartOf: { "@id": `${data.url}/#site` }, about: { "@id": `${data.url}/#app` }, primaryImageOfPage: `${data.url}/og-image.png` },
-      { "@type": "SoftwareApplication", "@id": `${data.url}/#app`, name: SITE.name, url: `${data.url}/`, description: "Clipboard history, snipping and mark up, emoji, snippets, snap layouts, launcher and more for GNOME on Linux.", applicationCategory: "UtilitiesApplication", operatingSystem: "Linux (GNOME 50, Wayland)", softwareVersion: version, license: "https://www.gnu.org/licenses/gpl-3.0.html", isAccessibleForFree: true, downloadUrl: `${data.repo}/releases/latest`, installUrl: `${data.url}/install`, codeRepository: data.repo, sameAs: [data.repo], author: { "@id": `${data.url}/#author` }, image: `${data.url}/og-image.png`, screenshot: data.tour.map((t) => `${data.url}/shots/${t.shot}-light.png`), featureList: data.ready, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+      { "@type": "SoftwareApplication", "@id": `${data.url}/#app`, name: SITE.name, url: `${data.url}/`, description: "Clipboard history, snipping and mark up, emoji, snippets, snap layouts, launcher and more for GNOME on Linux.", applicationCategory: "UtilitiesApplication", operatingSystem: "Linux (GNOME 50, Wayland)", softwareVersion: version, license: "https://www.gnu.org/licenses/gpl-3.0.html", isAccessibleForFree: true, downloadUrl: `${data.repo}/releases/latest`, installUrl: `${data.url}/install`, codeRepository: data.repo, sameAs: [data.repo], author: { "@id": `${data.url}/#author` }, image: `${data.url}/og-image.png`, screenshot: data.tour.map((t) => `${data.url}/shots/${t.shot}-light.webp`), featureList: data.ready, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
       { "@type": "FAQPage", "@id": `${data.url}/#faq`, mainEntity: data.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     )),
   body: `
