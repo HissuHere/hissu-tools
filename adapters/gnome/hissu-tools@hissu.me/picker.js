@@ -5,12 +5,13 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 
+import {holdKeys} from './hold.js';
 import {look, Popup} from './popup.js';
 import {age, preview} from './core/format.js';
 import {SYMBOLS} from './core/symbols.js';
 import {expand, find} from './core/snippets.js';
 
-const COLUMNS = 8;
+const COLUMNS = 9;
 const EMOJI_LIMIT = 400;
 // [group number in the emoji data, icon, heading]
 const EMOJI_GROUPS = [[0, 'smileys', 'Smileys and feelings'], [1, 'people', 'People'],
@@ -41,7 +42,8 @@ function iconButton(icon, name, onClick, styleClass = '') {
 }
 
 export class Picker {
-    // actions: tabs, history, emoji, snippets, editSnippets, paste(item), copyText(text), setPaused(bool), isPaused()
+    // actions: tabs, history, emoji, snippets, editSnippets, paste(item), copyText(text), setPaused(bool), isPaused(),
+    // insert(take, done): paste what take() returns and stay open
     constructor(actions) {
         this.actions = actions;
         this.popup = null;
@@ -54,8 +56,13 @@ export class Picker {
             return;
         this.tab = tabs.includes(tab) ? tab : tabs[0];
         this.category = 0;
+        this.pending = '';
+        this.unhold = null;
         this.popup = new Popup('hissu-picker', event => this._key(event));
-        this.popup.connect('closed', () => (this.popup = null));
+        this.popup.connect('closed', () => {
+            this._giveKeysBack();
+            this.popup = null;
+        });
         this._build(tabs);
         this._fill();
         this.popup.open(position, this.search.clutter_text);
@@ -302,10 +309,14 @@ export class Picker {
             }
             const button = new St.Button({style_class: `hissu-char ${this.tab}`, label: char,
                 accessible_name: name, track_hover: true});
-            const activate = () => this.actions.copyText(char);
-            button.connect('clicked', () => this._activate(activate));
+            const index = this.cells.length;
+            const activate = () => this._insert(char);
+            button.connect('clicked', () => {
+                this._select(index);
+                activate();
+            });
             line.add_child(button);
-            this.cells.push({actor: button, activate});
+            this.cells.push({actor: button, activate, stays: true});
         });
     }
 
@@ -337,6 +348,47 @@ export class Picker {
         }
     }
 
+    // Emoji and symbols are pasted with the window left open, so several can be added.
+    _insert(char) {
+        const popup = this.popup;
+        this.pending += char; // quick picks are pasted together
+        // The app needs the keyboard for a moment. Keys pressed meanwhile stay with this window.
+        this.unhold ??= holdKeys(name => this._heldKey(name));
+        popup.release();
+        let text = '';
+        this.actions.insert(() => {
+            [text, this.pending] = [this.pending, ''];
+            return text;
+        }, () => {
+            if (popup !== this.popup)
+                return;
+            popup.regrab(this.search.clutter_text);
+            this._giveKeysBack();
+        });
+    }
+
+    _giveKeysBack() {
+        this.unhold?.();
+        this.unhold = null;
+    }
+
+    // A key pressed during that moment does what it would have done a moment later.
+    _heldKey(name) {
+        const move = {Left: -1, Right: 1, Up: -COLUMNS, Down: COLUMNS}[name];
+        const typed = {space: ' ', period: '.', comma: ',', minus: '-', apostrophe: "'", slash: '/'}[name] ??
+            (name.length === 1 ? name : null);
+        if (name.endsWith('Return') || name === 'KP_Enter')
+            this.cells[this.selected]?.activate();
+        else if (name === 'Escape')
+            this.close();
+        else if (move)
+            this._select(this.selected + move);
+        else if (name === 'BackSpace')
+            this.search.text = this.search.text.slice(0, -1);
+        else if (typed)
+            this.search.text += typed;
+    }
+
     _activate(action) {
         this.close();
         action();
@@ -360,7 +412,10 @@ export class Picker {
             // A focused button (tab, pin, delete) handles Enter itself.
             if (global.stage.get_key_focus() !== this.search.clutter_text || !cell)
                 return false;
-            this._activate(cell.activate);
+            if (cell.stays)
+                cell.activate();
+            else
+                this._activate(cell.activate);
         } else if (ctrl && (key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab)) {
             const tabs = Object.keys(this.tabButtons);
             const move = key === Clutter.KEY_ISO_Left_Tab ? -1 : 1;

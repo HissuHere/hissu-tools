@@ -26,9 +26,14 @@ export class Clipboard {
         });
     }
 
-    _later(name, ms, fn) {
+    _cancel(name) {
         if (this._timers.has(name))
             GLib.source_remove(this._timers.get(name));
+        this._timers.delete(name);
+    }
+
+    _later(name, ms, fn) {
+        this._cancel(name);
         this._timers.set(name, GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
             this._timers.delete(name);
             fn();
@@ -79,17 +84,26 @@ export class Clipboard {
     }
 
     // Press Ctrl+V in the focused window, once the shortcut keys are let go.
-    paste(tries = 0) {
+    // before is called just before pressing; done once the keys have reached the app,
+    // or if nothing could be pasted.
+    paste(tries = 0, done = null, before = null) {
+        // A newer paste replaces an older one, so the older one must not report it is done.
+        this._cancel('pasted');
         this._later('paste', tries ? 30 : 120, () => {
             const [, , mods] = global.get_pointer();
             if (mods & MODIFIERS) {
                 if (tries < 60)
-                    this.paste(tries + 1);
+                    this.paste(tries + 1, done, before);
+                else
+                    done?.();
                 return;
             }
+            before?.();
             const window = global.display.focus_window;
             if (window)
                 this._handlers.run(() => this._press(TERMINALS.test(window.get_wm_class() ?? '')));
+            if (done)
+                this._later('pasted', 150, done);
         });
     }
 

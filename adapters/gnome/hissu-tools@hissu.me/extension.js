@@ -72,6 +72,8 @@ export default class HissuTools extends Extension {
                 this._clipboard.setText(text, {record: false});
                 this._clipboard.paste();
             },
+            insert: (take, done) => this._clipboard.paste(0, done,
+                () => this._clipboard.setText(take(), {record: false})),
             isPaused: () => this._settings.clipboard.paused,
             // Reading the new settings here means the file watcher sees no change to react to.
             setPaused: paused => {

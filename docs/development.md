@@ -1,7 +1,7 @@
 # Development
 
 ## Overview (December 2026)
-Version 0.1.0 runs on GNOME 50 and passes its tests in a headless GNOME.
+Version 0.1.1 runs on GNOME 50 and passes its tests in a headless GNOME.
 
 Roadmap, in order:
 1. Use it on a real desktop and fix what shows up (see "Worth testing" below).

@@ -7,7 +7,7 @@ All shortcuts can be changed or switched off on the **Tools** page.
 | Clipboard history | Super+V | Click an item, or choose it with the arrows and press Enter, to paste it |
 | Paste as plain text | Super+Shift+V | Pastes the clipboard without formatting |
 | Text snippets | Super+Shift+X | Choose a snippet to paste it; type to search |
-| Emoji and symbols | Super+. | Type to search; Ctrl+Tab moves between tabs |
+| Emoji and symbols | Super+. | Type to search; click or Enter adds; Esc closes |
 | Snip and mark up | Super+Shift+S | Take the shot, then press **Mark Up** on the notice |
 | Screen recording | Super+Shift+R | Opens GNOME's recorder |
 | Colour picker | Super+Shift+C | Click a pixel; its colour code is copied |
@@ -23,6 +23,13 @@ All shortcuts can be changed or switched off on the **Tools** page.
 - **Pause** stops saving. **Clear all** keeps pinned items.
 - Items that password managers mark as secret are not saved. Not every app marks them.
 - Defaults: 100 items, 30 days. Change this on the **Clipboard** page.
+
+## Emoji and symbols
+While the window is open, the keyboard belongs to it, as in the Windows and GNOME pickers.
+- **Type** to search.
+- **Arrows and Enter** add the highlighted one. A click does the same.
+- The window stays open, so you can add several.
+- **Esc**, or a click outside, closes it. Then you are typing in your app again.
 
 ## Text snippets
 Text you paste often, such as an address or a reply. Press **Super+Shift+X** (or open the

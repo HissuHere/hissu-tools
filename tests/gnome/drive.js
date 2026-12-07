@@ -272,11 +272,89 @@ await test('Super+period: emoji search and paste', async () => {
     screenshot('emoji');
     for (const key of ['r', 'o', 'c', 'k', 'e', 't'])
         press(key);
-    await sleep(500);
+    // Letters go through the input method, which is slow the first time it starts.
+    await until(() => shell('ext._picker.search.text') === 'rocket', 'search text', 10000);
+    await sleep(300);
     press('Return');
     await until(() => typed() === '🚀', `pasted, got "${typed()}"`);
     await sleep(500);
     ok(!history().some(i => i.text === '🚀'), 'emoji went into the history');
+    ok(popupOpen(), 'the window closed after one emoji');
+    press('Return');
+    await until(() => typed() === '🚀🚀', `second emoji, got "${typed()}"`);
+    await sleep(500);
+    // A real click adds another, and the keyboard still belongs to the window after it.
+    const [x, y, w, h] = shell(`const a = ext._picker.cells[0].actor;
+        const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size(); [x, y, w, h]`);
+    await click(Math.round(x + w / 2), Math.round(y + h / 2));
+    await until(() => typed() === '🚀🚀🚀', `clicked emoji, got "${typed()}"`);
+    await sleep(500);
+    ok(popupOpen(), 'the window closed after a click');
+    await close();
+    ok(!typed().includes('\u001b'), 'Esc went to the app');
+});
+
+await test('emoji: arrows and Enter add, without Enter reaching the app', async () => {
+    client('clear');
+    await sleep(300);
+    await open('Super_L', 'period');
+    const second = shell('ext._picker.cells[1].actor.label');
+    press('Right');
+    press('Return');
+    await until(() => typed() === second, `pasted the second emoji, got "${typed()}"`);
+    await sleep(600);
+    eq(typed(), second);
+    ok(popupOpen());
+    await close();
+});
+
+await test('emoji: while open, typing goes to the window, also after a click; Esc hands it back', async () => {
+    client('clear');
+    await sleep(300);
+    await open('Super_L', 'period');
+    const first = shell('ext._picker.cells[0].actor.label');
+    const [x, y, w, h] = shell(`const a = ext._picker.cells[0].actor;
+        const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size(); [x, y, w, h]`);
+    await click(Math.round(x + w / 2), Math.round(y + h / 2));
+    await until(() => typed() === first, `clicked, got "${typed()}"`);
+    await sleep(500);
+    for (const key of ['d', 'o', 'g'])
+        press(key);
+    await until(() => shell('ext._picker.search.text') === 'dog', 'search text', 10000);
+    eq(typed(), first);
+    screenshot('emoji-typing');
+    await close();
+    await sleep(300);
+    press('a');
+    await until(() => typed() === `${first}a`, `typing is back in the app, got "${typed()}"`);
+});
+
+await test('emoji: Enter and typing pressed rapidly never reach the app', async () => {
+    for (const gap of [0, 90, 180]) {
+        client('clear');
+        await sleep(300);
+        await open('Super_L', 'period');
+        const first = shell('ext._picker.cells[0].actor.label');
+        for (let i = 0; i < 6; i++) {
+            press('Return');
+            await sleep(gap);
+        }
+        await sleep(1200);
+        eq(typed(), first.repeat(6));
+        ok(popupOpen(), 'the window closed');
+        press('Return');
+        press('d'); // typed at once, while the emoji is still being pasted
+        await sleep(1000);
+        eq(typed(), first.repeat(7));
+        eq(shell('ext._picker.search.text'), 'd');
+        await close();
+    }
+    // Nothing is left holding the keys afterwards.
+    client('clear');
+    await sleep(300);
+    press('a');
+    press('Return');
+    await until(() => typed() === 'a\n', `keys are back in the app, got ${JSON.stringify(typed())}`);
 });
 
 await test('Ctrl+Tab moves to symbols', async () => {

@@ -34,6 +34,8 @@
 .hissu-zone:hover, .hissu-zone:selected, .hissu-zone:focus { background-color: -st-accent-color; }
 .hissu-tab-content { spacing: 7px; }
 .hissu-row, .hissu-tab, .hissu-category, .hissu-char, .hissu-zone, .hissu-text-button { transition-duration: 150ms; }
+.hissu-blurred .hissu-row, .hissu-blurred .hissu-tab, .hissu-blurred .hissu-category, .hissu-blurred .hissu-char,
+.hissu-blurred .hissu-zone, .hissu-blurred .hissu-text-button { transition-duration: 0ms; }
 .hissu-picker.compact { width: 400px; height: 420px; padding: 8px; spacing: 6px; }
 .hissu-picker.compact .hissu-row { padding-top: 0; padding-bottom: 0; margin-bottom: 2px; }
 .hissu-picker.compact .hissu-row-main { padding: 4px 8px; }

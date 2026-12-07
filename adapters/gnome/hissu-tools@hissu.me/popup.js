@@ -24,6 +24,7 @@ export const Popup = GObject.registerClass({
         super._init({reactive: true});
         this._onKey = onKey;
         this._grab = null;
+        this._shown = false;
         this.panel = new St.BoxLayout({
             style_class: `popup-menu-content hissu-panel ${name} ${look.size}` +
                 (look.style === 'system' ? '' : ' hissu-styled'),
@@ -32,8 +33,11 @@ export const Popup = GObject.registerClass({
         });
         // popup-menu gives the panel the theme's menu colours.
         this._frame = new St.Widget({style_class: 'popup-menu', layout_manager: new Clutter.BinLayout()});
-        if (look.style === 'glass')
+        this._blurred = look.style === 'glass';
+        if (this._blurred) {
             this._frame.add_child(this._blur());
+            this.panel.add_style_class_name('hissu-blurred');
+        }
         this._frame.add_child(this.panel);
         this.add_child(this._frame);
         this.connect('captured-event', (_actor, event) => this._captured(event));
@@ -74,14 +78,30 @@ export const Popup = GObject.registerClass({
         this.set_position(0, 0);
         this.set_size(global.stage.width, global.stage.height);
         this._grab = Main.pushModal(this);
+        this._shown = true;
         this._place(position);
         keyFocus?.grab_key_focus();
         this._animateIn();
     }
 
+    // Gives the keyboard back to the app for a moment, while the window stays open.
+    release() {
+        if (!this._grab)
+            return;
+        Main.popModal(this._grab);
+        this._grab = null;
+    }
+
+    regrab(keyFocus) {
+        if (!this._shown || this._grab)
+            return;
+        this._grab = Main.pushModal(this);
+        keyFocus?.grab_key_focus();
+    }
+
     // For a window whose content changes size: draw the background again for the new size.
     refit() {
-        if (!this._grab)
+        if (!this._shown)
             return;
         const [, , width, height] = this._frame.get_preferred_size();
         this._paint(Math.round(width), Math.round(height));
@@ -130,6 +150,10 @@ export const Popup = GObject.registerClass({
     }
 
     _captured(event) {
+        // The blur reads what is already on screen. Redrawing only a hovered button would
+        // blur its old highlight back in, so the whole window is redrawn together.
+        if (this._blurred)
+            this._frame.queue_redraw();
         if (event.type() !== Clutter.EventType.KEY_PRESS)
             return Clutter.EVENT_PROPAGATE;
         if (event.get_key_symbol() === Clutter.KEY_Escape) {
@@ -141,10 +165,10 @@ export const Popup = GObject.registerClass({
 
     // now: true skips the closing animation.
     close(now = false) {
-        if (!this._grab)
+        if (!this._shown)
             return;
-        Main.popModal(this._grab);
-        this._grab = null;
+        this._shown = false;
+        this.release();
         this.emit('closed');
         const motion = OPEN[look.motion];
         const finish = () => {

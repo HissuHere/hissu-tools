@@ -3,6 +3,11 @@
 Entries look like `- [tag] **Short title.** Details.` Tags: new, better, fix, security.
 Add `!` after the tag for important ones. Titles stay under 45 characters.
 
+## 0.1.1
+- [better] **Emoji window stays open.** Add several emoji or symbols, then press Esc.
+- [fix] **Hover flicker on glass.** The popup now redraws as a whole under the blur.
+- [fix] **Fast Enter stays in the emoji window.** It no longer slips into your app.
+
 ## 0.1.0
 - [new] **Text snippets.** Paste text you use often with Super+Shift+X.
 - [new] **Launcher and calculator.** Open apps and do sums from Alt+Space.
