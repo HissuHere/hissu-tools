@@ -252,7 +252,7 @@ if (canvas) {
       b.setAttribute("aria-pressed", on);
       b.textContent = on ? "Pinned" : "Pin";
       if (on) clips.prepend(item);
-      b.focus();
+      b.focus({ preventScroll: true });
     });
     pin.setAttribute("aria-pressed", "false");
     row.append(pin, button("Paste", () => { paste(); said.textContent = "Pasted."; }));
